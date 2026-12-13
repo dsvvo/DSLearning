@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USCPA Command Center | Study & Weakness Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Firebase SDK (App, Firestore) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBKcQQZm6yVUTm6BGDXJETMNVOfUs_pVKA",
+      authDomain: "uscpa-d598e.firebaseapp.com",
+      projectId: "uscpa-d598e",
+      storageBucket: "uscpa-d598e.firebasestorage.app",
+      messagingSenderId: "438497124309",
+      appId: "1:438497124309:web:64929be4b4c71b7783a75c",
+      measurementId: "G-N7GTQSNFGY"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const DOC_PATH = ['uscpa_command_center', 'main_profile'];
+
+    let isApplyingRemote = false;
+
+    window.syncStateToCloud = async function(stateObj) {
+      if (isApplyingRemote) return;
+      try {
+        window.updateSyncBadge?.('syncing');
+        const ref = doc(db, ...DOC_PATH);
+        await setDoc(ref, {
+          payload: JSON.stringify(stateObj),
+          updatedAt: Date.now()
+        });
+        window.updateSyncBadge?.('synced');
+      } catch (err) {
+        console.error('Cloud sync error:', err);
+        window.updateSyncBadge?.('error');
+      }
+    };
+
+    function initCloudSync() {
+      try {
+        const ref = doc(db, ...DOC_PATH);
+        onSnapshot(ref, (snap) => {
+          if (snap.exists() && snap.data().payload) {
+            try {
+              isApplyingRemote = true;
+              const remoteState = JSON.parse(snap.data().payload);
+              window.applyRemoteState?.(remoteState);
+              window.updateSyncBadge?.('synced');
+            } finally {
+              isApplyingRemote = false;
+            }
+          } else {
+            if (window.getCurrentAppState) {
+              window.syncStateToCloud(window.getCurrentAppState());
+            }
+          }
+        }, (err) => {
+          console.error('Snapshot error:', err);
+          window.updateSyncBadge?.('error');
+        });
+      } catch (e) {
+        console.error('Firestore init error:', e);
+        window.updateSyncBadge?.('error');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initCloudSync);
+  </script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom scrollbar for clean academic dashboard feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .tab-fade {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Brand Logo & Subtitle -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 p-2 rounded-xl shadow-inner flex items-center justify-center">
+              <i data-lucide="award" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg font-bold tracking-tight text-white">USCPA Command Center</h1>
+                <span class="text-[11px] font-mono uppercase px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">CPA Evolution</span>
+                <span id="cloud-sync-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                  <span>Connecting...</span>
+                </span>
+              </div>
+              <p class="text-xs text-slate-400">Progress Tracking, Practice Analytics & Weakness Mastery</p>
+            </div>
+          </div>
+
+          <!-- Compact D-Day Badge on Mobile -->
+          <div id="mobile-dday-badge" class="md:hidden bg-indigo-600/90 px-3 py-1 rounded-lg font-mono text-xs font-bold text-white">
+            D-90
+          </div>
+        </div>
+
+        <!-- 4 Main Navigation Tabs -->
+        <nav class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl overflow-x-auto" aria-label="Main Navigation">
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard</span>
+          </button>
+          <button onclick="switchTab('progress')" id="nav-progress" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+            <span>Progress Tracker</span>
+          </button>
+          <button onclick="switchTab('errors')" id="nav-errors" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            <span>Error Analysis</span>
+            <span id="nav-error-count" class="ml-0.5 text-[11px] font-mono bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+          <button onclick="switchTab('preference')" id="nav-preference" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+            <i data-lucide="sliders" class="w-4 h-4"></i>
+            <span>Preference</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-content tab-fade space-y-6">
+      
+      <!-- Hero KPI Banner -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- D-Day Countdown Card -->
+        <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
+          <div class="absolute -right-4 -bottom-4 opacity-10">
+            <i data-lucide="calendar-clock" class="w-28 h-28"></i>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">1st Exam Countdown</span>
+            <span id="dash-first-section-pill" class="text-xs font-mono font-bold bg-white/20 px-2.5 py-0.5 rounded-full">FAR</span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="dash-dday-value" class="text-4xl font-extrabold font-mono tracking-tight">D-90</span>
+          </div>
+          <p id="dash-first-date-label" class="mt-2 text-xs text-indigo-200 flex items-center gap-1.5">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            <span>Target: Not set</span>
+          </p>
+        </div>
+
+        <!-- Overall Blueprint Completion -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Overall Progress</span>
+            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline justify-between">
+              <span id="dash-overall-progress" class="text-3xl font-bold text-slate-900">0%</span>
+              <span id="dash-modules-count" class="text-xs font-semibold text-slate-600">0 / 0 Subunits</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-2">
+              <div id="dash-overall-progress-bar" class="bg-indigo-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Practice Accuracy -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Practice Accuracy</span>
+            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+              <i data-lucide="target" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline justify-between">
+              <span id="dash-accuracy" class="text-3xl font-bold text-slate-900">0%</span>
+              <span class="text-[11px] font-mono font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Goal 75%+</span>
+            </div>
+            <p id="dash-mcq-totals" class="mt-2 text-xs text-slate-500 font-mono">0 Correct / 0 Attempted</p>
+          </div>
+        </div>
+
+        <!-- Active Weaknesses / Unmastered Errors -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Reviews & Errors</span>
+            <div class="p-2 bg-rose-50 text-rose-600 rounded-lg">
+              <i data-lucide="repeat" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline justify-between">
+              <span id="dash-due-reviews" class="text-3xl font-bold text-slate-900">0 Due</span>
+              <span id="dash-active-errors-badge" class="text-xs font-medium text-rose-600">0 Active Errors</span>
+            </div>
+            <p id="dash-mastered-errors" class="mt-2 text-xs text-slate-500">Spaced repetition reviews & missed logs</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Study Target & Spaced Repetition Due Widget -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="calendar-check-2" class="w-5 h-5 text-indigo-600"></i>
+              <span>Today's Study Target (1–2 Days/Subunit Pace)</span>
+            </h2>
+            <button onclick="jumpToSectionProgress('FAR')" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">
+              Open Tracker &rarr;
+            </button>
+          </div>
+          <div id="dash-today-target" class="space-y-2.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="brain-circuit" class="w-5 h-5 text-amber-500"></i>
+              <span>Spaced Repetition Reviews Due (+1d / +3d / +7d / +14d)</span>
+            </h2>
+            <button onclick="openDueReviewsInTracker()" class="text-xs font-medium text-amber-600 hover:text-amber-800">
+              Filter Due Reviews &rarr;
+            </button>
+          </div>
+          <div id="dash-review-queue" class="space-y-2.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Exam Sequence Roadmap -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="milestone" class="w-5 h-5 text-indigo-600"></i>
+              <span>Exam Sequence Roadmap</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Ordered according to your exam strategy in Preferences</p>
+          </div>
+          <button onclick="switchTab('preference')" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 self-start sm:self-auto">
+            <span>Edit Sequence & Dates</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div id="dash-roadmap-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Dynamically populated 4 Exam Cards in user order -->
+        </div>
+      </div>
+
+      <!-- Bottom Split: Weakness Spotlight & Quick Focus -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Top Weak Topics (2 cols) -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="radar" class="w-5 h-5 text-rose-500"></i>
+                <span>Weakness Spotlight (High-Risk Topics)</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Automatically ranked by unresolved error frequency and low-confidence modules</p>
+            </div>
+            <button onclick="switchTab('errors')" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">
+              Open Error Log &rarr;
+            </button>
+          </div>
+          <div id="dash-weakness-list" class="space-y-3">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Section Accuracy Chart (1 col) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
+          <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+            <i data-lucide="bar-chart-2" class="w-5 h-5 text-indigo-600"></i>
+            <span>Accuracy by Section</span>
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">Target threshold: 75% (AICPA passing benchmark)</p>
+          <div class="relative flex-1 min-h-[210px] flex items-center justify-center">
+            <canvas id="dashAccuracyChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 2: PROGRESS TRACKER ==================== -->
+    <section id="tab-progress" class="tab-content hidden tab-fade space-y-6">
+      
+      <!-- Section Selector & Summary Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- Section Pills -->
+          <div id="progress-section-tabs" class="flex flex-wrap items-center gap-2">
+            <!-- Dynamically rendered based on active discipline & order -->
+          </div>
+
+          <!-- Active Section Quick Metrics -->
+          <div class="flex flex-wrap items-center gap-4 text-sm bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200/80">
+            <div>
+              <span class="text-xs text-slate-500 block">Completion</span>
+              <span id="prog-sec-completion" class="font-bold text-slate-900">0%</span>
+            </div>
+            <div class="h-6 w-px bg-slate-200"></div>
+            <div>
+              <span class="text-xs text-slate-500 block">MCQ/TBS Accuracy</span>
+              <span id="prog-sec-accuracy" class="font-bold text-indigo-600">0%</span>
+            </div>
+            <div class="h-6 w-px bg-slate-200"></div>
+            <div>
+              <span class="text-xs text-slate-500 block">Due Reviews</span>
+              <span id="prog-sec-due-reviews" class="font-bold text-amber-600">0</span>
+            </div>
+            <div class="h-6 w-px bg-slate-200"></div>
+            <div>
+              <span class="text-xs text-slate-500 block">Target Exam</span>
+              <span id="prog-sec-date" class="font-mono text-xs font-semibold text-slate-700">Not Set</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pacing & Filter Controls -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setProgressFilter('ALL')" id="prog-filter-all" class="prog-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All Subunits</button>
+            <button onclick="setProgressFilter('DUE_REVIEW')" id="prog-filter-due" class="prog-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">Due for Review Today / Overdue</button>
+            <button onclick="setProgressFilter('INCOMPLETE')" id="prog-filter-inc" class="prog-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Remaining Study</button>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <i data-lucide="calendar-range" class="w-4 h-4 text-indigo-600"></i>
+            <span>Start Date: <strong id="prog-start-date-display" class="font-mono text-slate-800">Today</strong> (Toggle 1d/2d pace per subunit)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Custom Blueprint Module / Simulated Exam Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <form onsubmit="handleAddModule(event)" class="grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gleim SU / Tag</label>
+            <input type="text" id="new-module-area" placeholder="e.g., SU 4.7 or Prereq SU 2.1" value="SU 4.x" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Subunit Title (Optional Subtitle in Parentheses)</label>
+            <input type="text" id="new-module-title" required placeholder="e.g., Bank Reconciliation (Cash Controls)" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Study Pace</label>
+            <select id="new-module-days" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="1">1 Day</option>
+              <option value="2">2 Days (Heavy)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Modules Table / Cards -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-3 w-12 text-center">Done</th>
+                <th class="py-3.5 px-3">Gleim Study Unit & Subunit</th>
+                <th class="py-3.5 px-3 w-24 text-center">Pace</th>
+                <th class="py-3.5 px-3 w-36 text-center">Target / Study Date</th>
+                <th class="py-3.5 px-3 w-52 text-center">Spaced Repetition (+1d/+3d/+7d/+14d)</th>
+                <th class="py-3.5 px-3 w-44 text-center">Practice Score</th>
+                <th class="py-3.5 px-3 w-20 text-center">Order/Del</th>
+              </tr>
+            </thead>
+            <tbody id="progress-modules-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== GRADE REPORT ENTRY POPUP MODAL ==================== -->
+    <div id="grade-report-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-4 my-8 tab-fade">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+              <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Log Gleim Grade Report</h3>
+              <p id="gr-modal-subtitle" class="text-xs text-slate-500">Subunit</p>
+            </div>
+          </div>
+          <button onclick="closeGradeReportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form onsubmit="handleAddGradeReport(event)" class="space-y-4">
+          <input type="hidden" id="gr-section" />
+          <input type="hidden" id="gr-module-id" />
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-700">Paste Gleim Grade Report</label>
+              <span class="text-[11px] font-mono text-indigo-600">Auto-sums into subunit</span>
+            </div>
+            <textarea id="gr-raw-paste" oninput="parseGradeReportPaste()" rows="7" required placeholder="Paste Grade Report here, e.g.:
+Grade Report
+Date/Time: 12/10/2026 8:40 PM - 12/10/2026 8:54 PM
+Session Type: Study Session
+70%
+...
+Questions Seen: 10
+Questions Answered: 10
+Questions Incorrect: 3" class="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50/70"></textarea>
+          </div>
+
+          <!-- Parsed Summary Preview -->
+          <div class="grid grid-cols-4 gap-2 p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 text-center">
+            <div>
+              <span class="text-[10px] font-semibold uppercase text-slate-500 block">Correct</span>
+              <input type="number" id="gr-parsed-correct" min="0" value="0" class="w-full mt-0.5 text-center font-mono text-sm font-bold text-emerald-700 bg-white border border-slate-200 rounded-lg py-1" />
+            </div>
+            <div>
+              <span class="text-[10px] font-semibold uppercase text-slate-500 block">Incorrect</span>
+              <input type="number" id="gr-parsed-incorrect" min="0" value="0" oninput="syncGradeReportFromCounts()" class="w-full mt-0.5 text-center font-mono text-sm font-bold text-rose-600 bg-white border border-slate-200 rounded-lg py-1" />
+            </div>
+            <div>
+              <span class="text-[10px] font-semibold uppercase text-slate-500 block">Total</span>
+              <input type="number" id="gr-parsed-total" min="0" value="0" oninput="syncGradeReportFromCounts()" class="w-full mt-0.5 text-center font-mono text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg py-1" />
+            </div>
+            <div>
+              <span class="text-[10px] font-semibold uppercase text-slate-500 block">Session %</span>
+              <div id="gr-parsed-pct" class="mt-0.5 font-mono text-sm font-extrabold text-indigo-700 py-1">0%</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+            <span id="gr-parsed-meta">Duration: — | Per Q: —</span>
+            <span id="gr-parsed-date">Date: —</span>
+          </div>
+
+          <!-- Session History for this Subunit -->
+          <div id="gr-history-box" class="hidden space-y-1.5 border-t border-slate-100 pt-3">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Logged Sessions (Click × to remove)</span>
+            <div id="gr-history-list" class="max-h-28 overflow-y-auto space-y-1"></div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeGradeReportModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">
+              Cancel
+            </button>
+            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Add to Subunit Total</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: ERROR ANALYSIS ==================== -->
+    <section id="tab-errors" class="tab-content hidden tab-fade space-y-6">
+      
+      <!-- Top Analytics & Quick Log Trigger Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Root Cause Breakdown Chart (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <h3 class="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-rose-500"></i>
+            <span>Errors by Root Cause</span>
+          </h3>
+          <p class="text-xs text-slate-500 mb-3">Auto-classified from question pattern</p>
+          <div class="relative flex-1 min-h-[190px] flex items-center justify-center">
+            <canvas id="errorCauseChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chapter / Study Unit Breakdown Chart (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <h3 class="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+            <span>Errors by Chapter / Study Unit</span>
+          </h3>
+          <p class="text-xs text-slate-500 mb-3">Weakness concentration across Gleim SUs</p>
+          <div class="relative flex-1 min-h-[190px] flex items-center justify-center">
+            <canvas id="errorChapterChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Quick Popup Trigger & Smart Paste Launcher (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-5 h-5 text-rose-500"></i>
+              <span>Smart Error Log</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-1">
+              Paste MCQ or TBS text directly. Study Unit, Root Cause, and GAAP rule takeaways are auto-detected.
+            </p>
+          </div>
+
+          <div class="space-y-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold text-indigo-600">1.</span>
+              <span>Paste stem + A/B/C/D options</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold text-indigo-600">2.</span>
+              <span>Mark Correct Answer & Your Pick</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold text-indigo-600">3.</span>
+              <span>Auto-classified Root Cause & SU</span>
+            </div>
+          </div>
+
+          <button onclick="openErrorModal()" class="w-full px-5 py-3 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>+ Log Missed Question</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter & Search Controls -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filter-err-section" onchange="renderErrorList()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-slate-50 text-slate-700 outline-none">
+            <option value="ALL">All Sections</option>
+          </select>
+          <select id="filter-err-cause" onchange="renderErrorList()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-slate-50 text-slate-700 outline-none">
+            <option value="ALL">All Root Causes</option>
+            <option value="Concept Gap">Concept Gap</option>
+            <option value="Misread Exhibit/Prompt">Misread Exhibit / Prompt</option>
+            <option value="Calculation Error">Calculation Error</option>
+            <option value="Time Pressure">Time Pressure</option>
+            <option value="GAAP vs Tax/IFRS Confusion">GAAP vs Tax/IFRS Confusion</option>
+          </select>
+          <select id="filter-err-status" onchange="renderErrorList()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-slate-50 text-slate-700 outline-none">
+            <option value="ALL">All Statuses</option>
+            <option value="UNMASTERED" selected>Needs Review (Active)</option>
+            <option value="MASTERED">Mastered</option>
+          </select>
+        </div>
+        <div class="relative w-full md:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2"></i>
+          <input type="text" id="filter-err-search" oninput="renderErrorList()" placeholder="Search SU, topic, rule..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+      </div>
+
+      <!-- Error Cards List -->
+      <div id="error-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Dynamically populated error cards -->
+      </div>
+
+    </section>
+
+    <!-- ==================== ERROR ENTRY POPUP MODAL ==================== -->
+    <div id="error-entry-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 space-y-4 my-8 tab-fade">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <div class="p-2 bg-rose-50 text-rose-600 rounded-lg">
+              <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Log Missed Practice Question</h3>
+              <p class="text-xs text-slate-500">Paste question + A/B/C/D options below to auto-parse</p>
+            </div>
+          </div>
+          <button onclick="closeErrorModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form onsubmit="handleAddError(event)" class="space-y-4">
+          <!-- Raw Paste Box -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-700">Paste Question & Choices (Raw Text)</label>
+              <button type="button" onclick="parsePastedQuestion(true)" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                <span>Auto-Parse & Suggest Rule</span>
+              </button>
+            </div>
+            <textarea id="err-raw-paste" oninput="parsePastedQuestion(false)" rows="5" required placeholder="Paste full question here, e.g.:
+The fair value option can be applied only to
+A. Investments in subsidiaries requiring consolidation.
+B. Postemployment benefits.
+C. Specified risks of an instrument.
+D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50/70"></textarea>
+          </div>
+
+          <!-- Parsed Choices Interactive Selector (shown when A-D detected) -->
+          <div id="parsed-choices-box" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Detected Choices — Mark Correct Answer & Your Pick</span>
+              <span id="parsed-choice-status" class="text-[11px] font-mono text-indigo-600"></span>
+            </div>
+            <div id="parsed-choices-list" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Metadata Row -->
+          <!-- Metadata Row (Auto Root Cause Preview instead of manual dropdown) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Section</label>
+              <select id="err-section" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Gleim SU / Topic</label>
+              <input type="text" id="err-topic" required placeholder="e.g., SU 4.2 Fair Value Option" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Format</label>
+              <select id="err-format" onchange="parsePastedQuestion(false)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="MCQ">MCQ</option>
+                <option value="TBS - Numeric Entry">TBS - Numeric Entry</option>
+                <option value="TBS - Option List">TBS - Option List</option>
+                <option value="TBS - Global Response Grid">TBS - Global Response Grid</option>
+                <option value="TBS - DRS">TBS - DRS</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Auto-Diagnosed Root Cause Badge -->
+          <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <span class="text-xs font-semibold text-indigo-900 flex items-center gap-1.5">
+              <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>Auto-Diagnosed Root Cause:</span>
+            </span>
+            <span id="err-auto-cause-badge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-indigo-600 text-white">Concept Gap</span>
+          </div>
+
+          <!-- Why & Key Rule -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Why I Missed It (Optional)</label>
+              <textarea id="err-why" rows="2" placeholder="e.g., Confused FVO scope exclusions or partial risk election..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Key Rule / Takeaway</label>
+              <textarea id="err-takeaway" rows="2" required placeholder="Exact GAAP/GAAS/IRC rule to remember..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeErrorModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">
+              Cancel
+            </button>
+            <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Save Error Entry</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: PREFERENCE ==================== -->
+    <section id="tab-preference" class="tab-content hidden tab-fade space-y-6">
+      
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Left Column: Discipline Choice & Dates -->
+        <div class="space-y-6">
+          
+          <!-- Study Start Date & First Exam Target Date -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="calendar-heart" class="w-5 h-5 text-indigo-600"></i>
+                <span>Schedule Anchors (Start Date & First Exam D-Day)</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-1">
+                Study Start Date auto-calculates daily subunit target dates in Progress Tracker (1–2 days/subunit). First Exam Date drives your Dashboard D-Day countdown (<strong id="pref-first-section-name" class="text-indigo-600">FAR</strong>).
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Study Start Date (Day 1)</label>
+                <input type="date" id="pref-study-start-date" onchange="updateStudyStartDate(this.value)" class="w-full px-3.5 py-2 text-sm font-mono font-semibold rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">First Exam Target Date</label>
+                <input type="date" id="pref-first-exam-date" onchange="updateFirstExamDate(this.value)" class="w-full px-3.5 py-2 text-sm font-mono font-semibold rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-indigo-50/70 px-4 py-2.5 rounded-xl border border-indigo-100">
+              <span class="text-xs font-medium text-indigo-900">Dashboard Countdown Preview:</span>
+              <span id="pref-dday-preview" class="text-xs font-mono font-bold text-indigo-700">
+                D-90 remaining
+              </span>
+            </div>
+          </div>
+
+          <!-- Discipline Section Selector -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="git-branch" class="w-5 h-5 text-indigo-600"></i>
+              <span>CPA Evolution Discipline Selection</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-1 mb-4">
+              Choose one Discipline section to pair with the three Core sections (FAR, AUD, REG). Changing this updates your entire tracker immediately.
+            </p>
+
+            <div class="space-y-3" id="discipline-selector-cards">
+              <!-- BAR -->
+              <label class="block cursor-pointer" data-discipline-option="BAR">
+                <input type="radio" name="discipline" value="BAR" onchange="changeDiscipline('BAR')" class="sr-only" />
+                <div class="discipline-card p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 transition-all flex items-start justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-bold text-sm text-slate-900">BAR</span>
+                      <span class="text-xs font-semibold text-slate-700">— Business Analysis and Reporting</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Focuses on technical accounting, data analytics, financial statement analysis, and governmental accounting.</p>
+                  </div>
+                  <div class="discipline-radio-outer w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center mt-0.5 shrink-0 transition-colors">
+                    <div class="discipline-radio-inner w-2.5 h-2.5 rounded-full bg-indigo-600 hidden"></div>
+                  </div>
+                </div>
+              </label>
+
+              <!-- ISC -->
+              <label class="block cursor-pointer" data-discipline-option="ISC">
+                <input type="radio" name="discipline" value="ISC" onchange="changeDiscipline('ISC')" class="sr-only" />
+                <div class="discipline-card p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 transition-all flex items-start justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-bold text-sm text-slate-900">ISC</span>
+                      <span class="text-xs font-semibold text-slate-700">— Information Systems and Controls</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Focuses on IT governance, cybersecurity, SOC 1 / SOC 2 engagements, and internal control frameworks.</p>
+                  </div>
+                  <div class="discipline-radio-outer w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center mt-0.5 shrink-0 transition-colors">
+                    <div class="discipline-radio-inner w-2.5 h-2.5 rounded-full bg-indigo-600 hidden"></div>
+                  </div>
+                </div>
+              </label>
+
+              <!-- TCP -->
+              <label class="block cursor-pointer" data-discipline-option="TCP">
+                <input type="radio" name="discipline" value="TCP" onchange="changeDiscipline('TCP')" class="sr-only" />
+                <div class="discipline-card p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 transition-all flex items-start justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-bold text-sm text-slate-900">TCP</span>
+                      <span class="text-xs font-semibold text-slate-700">— Tax Compliance and Planning</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Focuses on advanced individual/entity tax planning, property transactions, and wealth transfer.</p>
+                  </div>
+                  <div class="discipline-radio-outer w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center mt-0.5 shrink-0 transition-colors">
+                    <div class="discipline-radio-inner w-2.5 h-2.5 rounded-full bg-indigo-600 hidden"></div>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Column: Exam Sequence Order & Backup Management -->
+        <div class="space-y-6">
+          
+          <!-- Exam Sequence & Individual Target Dates -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i>
+              <span>Exam Sequence & Section Target Dates</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-1 mb-4">
+              Arrange the order in which you plan to take the 4 sections. The #1 section syncs automatically with your First Exam Target Date.
+            </p>
+
+            <div id="pref-sequence-list" class="space-y-2.5">
+              <!-- Dynamically rendered sequence items with Up/Down controls and date inputs -->
+            </div>
+          </div>
+
+          <!-- Data Persistence & JSON Backup -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="database-backup" class="w-5 h-5 text-indigo-600"></i>
+              <span>Data Backup & Portability</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-1 mb-4">
+              All data is saved automatically in your browser's local storage. Export a JSON backup regularly to transfer across devices or keep a safe copy.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button onclick="exportDataJSON()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors flex items-center gap-2">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Export Backup (.json)</span>
+              </button>
+
+              <label class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold rounded-xl shadow-sm transition-colors flex items-center gap-2 cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>Import Backup (.json)</span>
+                <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & INITIAL STATE (SU4 START + SU1/SU3 PREREQUISITES + REVIEWS)
+    // =========================================================================
+    const STORAGE_KEY = 'uscpa_command_center_v2';
+
+    const SECTION_META = {
+      FAR: { name: 'Financial Accounting & Reporting', badge: 'Core', color: 'indigo' },
+      AUD: { name: 'Auditing & Attestation', badge: 'Core', color: 'emerald' },
+      REG: { name: 'Taxation & Regulation', badge: 'Core', color: 'amber' },
+      BAR: { name: 'Business Analysis & Reporting', badge: 'Discipline', color: 'purple' },
+      ISC: { name: 'Information Systems & Controls', badge: 'Discipline', color: 'cyan' },
+      TCP: { name: 'Tax Compliance & Planning', badge: 'Discipline', color: 'rose' }
+    };
+
+    const REVIEW_OFFSETS = [
+      { key: 'r1', label: 'R1 (+1d)', days: 1 },
+      { key: 'r2', label: 'R2 (+3d)', days: 3 },
+      { key: 'r3', label: 'R3 (+7d)', days: 7 },
+      { key: 'r4', label: 'R4 (+14d)', days: 14 }
+    ];
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDaysStr(dateStr, daysToAdd) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + daysToAdd);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '—';
+      const [, m, d] = dateStr.split('-');
+      return `${m}/${d}`;
+    }
+
+    function getDefaultFutureDate(daysAhead) {
+      return addDaysStr(getTodayStr(), daysAhead);
+    }
+
+    function getDefaultState() {
+      const defaultFirstDate = getDefaultFutureDate(90);
+      return {
+        preferences: {
+          discipline: 'BAR',
+          examOrder: ['FAR', 'AUD', 'REG', 'BAR'],
+          studyStartDate: getTodayStr(),
+          firstExamDate: defaultFirstDate,
+          sectionDates: {
+            FAR: defaultFirstDate,
+            AUD: getDefaultFutureDate(150),
+            REG: getDefaultFutureDate(210),
+            BAR: getDefaultFutureDate(270),
+            ISC: getDefaultFutureDate(270),
+            TCP: getDefaultFutureDate(270)
+          }
+        },
+        activeProgressSection: 'FAR',
+        progressFilter: 'ALL',
+        modules: {
+          FAR: [
+            // Phase 1: SU 4 Cash & Investments + Required SU 1 & SU 3 Prerequisites
+            { id: 'far-pre-1-1', area: 'Prereq · SU 1.1', title: 'Balance Sheet (Statement of Financial Position)', isPrereq: true, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-4-1', area: 'SU 4.1', title: 'Cash (Cash Equivalents, Bank Reconciliations & Transfers)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-pre-1-2', area: 'Prereq · SU 1.2', title: 'Statement of Income (Multiple-Step & Discontinued Operations)', isPrereq: true, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-pre-1-3', area: 'Prereq · SU 1.3', title: 'Comprehensive Income (Net Income vs. OCI Items)', isPrereq: true, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-pre-3-6', area: 'Prereq · SU 3.6', title: 'Fair Value Measurements (Exit Price, Principal Market & Levels 1–3)', isPrereq: true, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-4-2', area: 'SU 4.2', title: 'Fair Value Option (FVO Election, Scope Exclusions & OCI Credit Risk)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-4-3', area: 'SU 4.3', title: 'Investments in Equity Securities (FVTNI & Measurement Alternative)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-4-4', area: 'SU 4.4', title: 'Equity Method (Significant Influence 20–50%, FV/BV Amortization & Dividends)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-4-5', area: 'SU 4.5', title: 'Investments in Debt Securities (HTM, Trading, AFS & Credit Losses)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-4-6', area: 'SU 4.6', title: 'Investments in Bonds (Effective-Interest Amortization & Transfers)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 2: SU 5 Receivables
+            { id: 'far-5-1', area: 'SU 5.1', title: 'Accounts Receivable -- Fundamentals (Current/Noncurrent & Disclosures)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-5-2', area: 'SU 5.2', title: 'Trade Receivables (Allowance for Credit Losses & Write-Offs)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-5-3', area: 'SU 5.3', title: 'Transfers of Receivables and Other Financial Assets (Factoring & Pledging)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-5-4', area: 'SU 5.4', title: 'Notes Receivable (Present Value & Effective-Interest Amortization)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 3: SU 6 Inventories
+            { id: 'far-6-1', area: 'SU 6.1', title: 'Inventory Fundamentals (Perpetual vs. Periodic & Goods in Transit)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-6-2', area: 'SU 6.2', title: 'Consignment Accounting (Consignor vs. Consignee)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-6-3', area: 'SU 6.3', title: 'Cost Flow Methods -- Application (FIFO, LIFO & Weighted Average)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-6-4', area: 'SU 6.4', title: 'Cost Flow Methods -- Comparison (Inflation & Reserve Effects)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-6-5', area: 'SU 6.5', title: 'Dollar-Value LIFO (Price Index & Inventory Pools)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-6-6', area: 'SU 6.6', title: 'Measurement of Inventory Subsequent to Initial Recognition (LCNRV & LCM)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-6-7', area: 'SU 6.7', title: 'Special Topics in Inventory Accounting (Purchase Commitments & Errors)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 4: SU 7 PPE & Depletable Resources
+            { id: 'far-7-1', area: 'SU 7.1', title: 'Initial Measurement of Property, Plant, and Equipment (Land, Buildings & Basket Purchase)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-7-2', area: 'SU 7.2', title: 'Internally Constructed Assets (ICAs) -- Capitalization of Interest', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-7-3', area: 'SU 7.3', title: 'Subsequent Expenditures for PPE (Capital vs. Revenue Expenditures)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-7-4', area: 'SU 7.4', title: 'Depreciation Methods -- Calculations (SL, SYD, Declining Balance & Group/Composite)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-7-5', area: 'SU 7.5', title: 'Depletion (Natural Resources & Units-of-Production)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-7-6', area: 'SU 7.6', title: 'Disposals and Exchanges of PPE (Commercial Substance vs. Lacking)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-7-7', area: 'SU 7.7', title: 'Impairment of Long-Lived Assets (Recoverability & Fair Value Test)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-7-8', area: 'SU 7.8', title: 'Long-Lived Assets Held for Sale (Lower of Carrying Amount or FV Less Cost to Sell)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 5: SU 8 Finite-Lived Intangible Assets & Other Issues
+            { id: 'far-8-1', area: 'SU 8.1', title: 'Finite-Lived Intangible Assets -- Initial Recognition (Purchased vs. Internally Developed)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-8-2', area: 'SU 8.2', title: 'Finite-Lived Intangible Assets -- Accounting Subsequent to Initial Recognition (Amortization & Impairment)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-8-3', area: 'SU 8.3', title: 'Patents (Legal Defense Costs & Useful Life)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-8-4', area: 'SU 8.4', title: 'Franchise Accounting (Initial Fees, Continuing Fees & Cloud Computing Arrangements)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 6: SU 9 Payables and Taxes
+            { id: 'far-9-1', area: 'SU 9.1', title: 'Accounts Payable (Cut-Off, FOB Shipping Point vs. Destination)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-9-2', area: 'SU 9.2', title: 'Accrued Expenses (Compensated Absences, Bonuses & Payroll)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-9-3', area: 'SU 9.3', title: 'Certain Taxes Payable (Sales Tax & Property Tax Accruals)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-9-4', area: 'SU 9.4', title: 'Deposits and Other Advances (Customer Deposits & Gift Cards)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-9-5', area: 'SU 9.5', title: 'Income Tax Accounting -- Overview (Current vs. Deferred Tax)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-9-6', area: 'SU 9.6', title: 'Income Tax Accounting -- Temporary and Permanent Differences (DTA & DTL)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-9-7', area: 'SU 9.7', title: 'Income Tax Accounting -- Applicable Tax Rate (Enacted Future Rates)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-9-8', area: 'SU 9.8', title: 'Income Tax Accounting -- Recognition of Tax Expense (Valuation Allowance)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-9-9', area: 'SU 9.9', title: 'Income Tax Accounting -- Other Issues (Uncertain Tax Positions & Intraperiod Allocation)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 7: SU 10 Noncurrent Liabilities
+            { id: 'far-10-1', area: 'SU 10.1', title: 'Types of Bond Liabilities (Term, Serial, Convertible & Callable)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-10-2', area: 'SU 10.2', title: 'Time Value of Money (PV of Lump Sum & Ordinary/Due Annuities)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-10-3', area: 'SU 10.3', title: 'Bonds Payable -- Initial Measurement (Discount, Premium & Accrued Interest)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-10-4', area: 'SU 10.4', title: 'Bonds Payable -- Subsequent Measurement (Effective-Interest Method)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-10-5', area: 'SU 10.5', title: 'Debt Issue Costs (Direct Deduction from Carrying Amount)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-10-6', area: 'SU 10.6', title: 'Extinguishment of Debt (Gain/Loss & Debt Modification 10% Test)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-10-7', area: 'SU 10.7', title: 'Noncurrent Notes Payable (Noninterest-Bearing Notes & Imputed Interest)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-10-8', area: 'SU 10.8', title: 'Troubled Debt Restructurings -- Debtors (Asset Transfer vs. Modification)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-10-9', area: 'SU 10.9', title: 'Asset Retirement Obligations (Initial PV & Accretion Expense)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 8: SU 11 Lessee Accounting, Contingencies & Warranties
+            { id: 'far-11-1', area: 'SU 11.1', title: 'Lease Classification (OWNES Criteria: Finance vs. Operating Lease)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-11-2', area: 'SU 11.2', title: 'Lessee Accounting -- Initial Measurement (ROU Asset & Lease Liability)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-11-3', area: 'SU 11.3', title: 'Lessee Accounting for Finance Leases -- Subsequent Measurement (Interest & Amortization)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-11-4', area: 'SU 11.4', title: 'Lessee Accounting for Operating Leases -- Subsequent Measurement (Single Lease Cost)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-11-5', area: 'SU 11.5', title: 'Contingencies (Probable, Reasonably Possible & Remote)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-11-6', area: 'SU 11.6', title: 'Warranties (Assurance-Type vs. Service-Type Warranties)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 9: SU 12 Equity
+            { id: 'far-12-1', area: 'SU 12.1', title: 'Classes of Equity (Common, Preferred, Cumulative & Participating)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-12-2', area: 'SU 12.2', title: 'Issuance of Stock (Par Value, No-Par & Lump-Sum Issuance)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-12-3', area: 'SU 12.3', title: 'Stock Warrants and Stock Rights (Detachable Warrants Allocation)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-12-4', area: 'SU 12.4', title: 'Treasury Stock -- Acquisition (Cost Method vs. Par-Value Method)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-12-5', area: 'SU 12.5', title: 'Treasury Stock -- Reissue (APIC-TS & Retained Earnings Impact)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-12-6', area: 'SU 12.6', title: 'Retirement of Stock (Constructive & Formal Retirement)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-12-7', area: 'SU 12.7', title: 'Cash Dividends (Declaration, Record & Payment Dates)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-12-8', area: 'SU 12.8', title: 'Property Dividends and Liquidating Dividends (Fair Value Remeasurement)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-12-9', area: 'SU 12.9', title: 'Stock Dividends and Stock Splits (Small <20–25% vs. Large Stock Dividends)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 10: Remaining SU 1, SU 2 & SU 3 Individual Subunits
+            { id: 'far-1-4', area: 'SU 1.4', title: 'Statement of Changes in Equity (Retained Earnings & AOCI Reconciliation)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-1-5', area: 'SU 1.5', title: 'Special Purpose Frameworks (Cash Basis, Modified Cash & Income Tax Basis)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-2-1', area: 'SU 2.1', title: 'Foreign Currency Transaction Gains and Losses (Import/Export Receivables & Payables)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-2-2', area: 'SU 2.2', title: 'Earnings per Share (EPS) (Basic EPS & Diluted EPS: If-Converted / Treasury Stock)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-2-3', area: 'SU 2.3', title: 'Revenue from Contracts with Customers (5-Step Model & Standalone Selling Price)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-2-4', area: 'SU 2.4', title: 'Recognition of Revenue over Time (Input/Cost-to-Cost & Output Methods)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-3-1', area: 'SU 3.1', title: 'SEC Reporting (Forms 10-K, 10-Q, 8-K & Regulation S-X)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-3-2', area: 'SU 3.2', title: 'Interim Financial Reporting (Discrete vs. Integral View & Effective Tax Rate)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-3-3', area: 'SU 3.3', title: 'Accounting Changes and Error Corrections (Retrospective, Prospective & Restatement)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-3-4', area: 'SU 3.4', title: 'Subsequent Events (Recognized vs. Nonrecognized Events)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-3-5', area: 'SU 3.5', title: 'Significant Accounting Policies and Credit Risk (Note 1 Disclosures)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 11: SU 13 Consolidations & Financial Statement Analysis
+            { id: 'far-13-1', area: 'SU 13.1', title: 'Accounting for Business Combinations (Acquisition Method & Goodwill)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-13-2', area: 'SU 13.2', title: 'Consolidated Financial Reporting -- Acquisition-Date Balance Sheet (CAR IN BIG)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-13-3', area: 'SU 13.3', title: 'Consolidated Financial Reporting -- Subsequent to the Acquisition Date (NCI & Net Income)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-13-4', area: 'SU 13.4', title: 'Consolidated Financial Reporting -- Intraentity Eliminations (Inventory, PPE & Bonds)', isPrereq: false, studyDays: 2, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-13-5', area: 'SU 13.5', title: 'Financial Statement Analysis -- Liquidity (Current, Quick & Cash Ratios)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-13-6', area: 'SU 13.6', title: 'Financial Statement Analysis -- Activity (AR, Inventory & AP Turnover)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-13-7', area: 'SU 13.7', title: 'Financial Statement Analysis -- Solvency, Performance, and Comparative Analysis', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 12: SU 14 Statement of Cash Flows
+            { id: 'far-14-1', area: 'SU 14.1', title: 'Statement of Cash Flows -- Classifications (Operating, Investing & Financing)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-14-2', area: 'SU 14.2', title: 'Statement of Cash Flows -- Calculations (Cash Paid/Received Formulas)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-14-3', area: 'SU 14.3', title: 'Presentation of Operating Cash Flows (Indirect Method Adjustments)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-14-4', area: 'SU 14.4', title: 'Comprehensive Example (Statement of Cash Flows & Noncash Disclosures)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+
+            // Phase 13: SU 15 Governmental & Not-for-Profit Accounting
+            { id: 'far-15-1', area: 'SU 15.1', title: 'Governmental Accounting -- Basis of Accounting and Funds (Modified Accrual & GRaSPP)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-15-2', area: 'SU 15.2', title: 'Not-for-Profit Accounting -- Financial Statements (Net Assets With/Without Donor Restrictions)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-15-3', area: 'SU 15.3', title: 'Not-for-Profit Accounting -- Contributions (Pledges, Contributed Services & Agency Transfers)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' },
+            { id: 'far-15-4', area: 'SU 15.4', title: 'Not-for-Profit Accounting -- Endowment Funds and Split-Interest Agreements (UPMIFA & Underwater Endowments)', isPrereq: false, studyDays: 1, completed: false, completedDate: '', reviews: {}, sessions: [], mcqCorrect: 0, mcqTotal: 0, confidence: 'Medium' }
+          ],
+          AUD: [],
+          REG: [],
+          BAR: [],
+          ISC: [],
+          TCP: []
+        },
+        errors: []
+      };
+    }
+
+    function mergeWithDefaultCurriculum(saved) {
+      const base = getDefaultState();
+      const mergedModules = { ...base.modules };
+      if (saved && saved.modules) {
+        Object.keys(base.modules).forEach(sec => {
+          if (Array.isArray(saved.modules[sec]) && saved.modules[sec].length > 0) {
+            mergedModules[sec] = saved.modules[sec];
+          }
+        });
+      }
+      return {
+        ...base,
+        ...saved,
+        preferences: { ...base.preferences, ...(saved.preferences || {}) },
+        modules: mergedModules,
+        errors: Array.isArray(saved.errors) ? saved.errors : []
+      };
+    }
+
+    let appState = loadState();
+    let currentTab = 'dashboard';
+    let dashChartInstance = null;
+    let errorChartInstance = null;
+    let errorChapterChartInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        return mergeWithDefaultCurriculum(JSON.parse(raw));
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState(skipCloud = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      updateNavBadges();
+      if (!skipCloud && typeof window.syncStateToCloud === 'function') {
+        window.syncStateToCloud(appState);
+      }
+    }
+
+    window.getCurrentAppState = function() {
+      return appState;
+    };
+
+    window.applyRemoteState = function(remoteState) {
+      if (!remoteState || !remoteState.preferences) return;
+      appState = mergeWithDefaultCurriculum(remoteState);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      updateNavBadges();
+      if (currentTab === 'dashboard') renderDashboard();
+      if (currentTab === 'progress') renderProgressTracker();
+      if (currentTab === 'errors') renderErrorAnalysis();
+      if (currentTab === 'preference') renderPreferences();
+    };
+
+    window.updateSyncBadge = function(status) {
+      const badge = document.getElementById('cloud-sync-badge');
+      if (!badge) return;
+      if (status === 'synced') {
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Cloud Synced</span>`;
+      } else if (status === 'syncing') {
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1.5';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span><span>Syncing...</span>`;
+      } else {
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 flex items-center gap-1.5';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span><span>Offline / Check Rules</span>`;
+      }
+    };
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+      el.className = `${bg} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-all opacity-0 translate-y-2`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('opacity-0', 'translate-y-2');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 250);
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 2. SCHEDULE & SPACED REPETITION HELPERS
+    // =========================================================================
+    function computeSectionSchedule(sec) {
+      const list = appState.modules[sec] || [];
+      let cursorDate = appState.preferences.studyStartDate || getTodayStr();
+      return list.map((mod) => {
+        const days = mod.studyDays || 1;
+        const prefillStart = cursorDate;
+        const startDate = mod.customDate || prefillStart;
+        const endDate = addDaysStr(startDate, days - 1);
+        cursorDate = addDaysStr(endDate, 1);
+
+        const baseReviewDate = mod.completedDate || startDate;
+        const reviewSchedule = REVIEW_OFFSETS.map(r => {
+          const dueDate = mod.completed && baseReviewDate ? addDaysStr(baseReviewDate, r.days) : '';
+          const done = Boolean(mod.reviews && mod.reviews[r.key]);
+          const isDueOrOverdue = Boolean(dueDate && !done && dueDate <= getTodayStr());
+          return { ...r, dueDate, done, isDueOrOverdue };
+        });
+
+        return { ...mod, startDate, endDate, reviewSchedule };
+      });
+    }
+
+    function getAllDueReviews() {
+      const dueList = [];
+      appState.preferences.examOrder.forEach(sec => {
+        const scheduled = computeSectionSchedule(sec);
+        scheduled.forEach(mod => {
+          mod.reviewSchedule.forEach(rev => {
+            if (rev.isDueOrOverdue) {
+              dueList.push({
+                section: sec,
+                moduleId: mod.id,
+                area: mod.area,
+                title: mod.title,
+                reviewKey: rev.key,
+                reviewLabel: rev.label,
+                dueDate: rev.dueDate
+              });
+            }
+          });
+        });
+      });
+      return dueList;
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & D-DAY CALCULATION
+    // =========================================================================
+    function calculateDDay(targetDateStr) {
+      if (!targetDateStr) return { label: 'D-?', days: null, sub: 'No exam date configured' };
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [y, m, d] = targetDateStr.split('-').map(Number);
+      const target = new Date(y, m - 1, d);
+      target.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays > 0) {
+        return { label: `D-${diffDays}`, days: diffDays, sub: `Target: ${targetDateStr}` };
+      } else if (diffDays === 0) {
+        return { label: 'D-DAY', days: 0, sub: `Exam Today (${targetDateStr})` };
+      } else {
+        return { label: `D+${Math.abs(diffDays)}`, days: diffDays, sub: `Passed (${targetDateStr})` };
+      }
+    }
+
+    function updateNavBadges() {
+      const activeErrorsCount = appState.errors.filter(e => !e.mastered).length;
+      const badge = document.getElementById('nav-error-count');
+      if (badge) badge.textContent = activeErrorsCount;
+
+      const dday = calculateDDay(appState.preferences.firstExamDate);
+      const mobileBadge = document.getElementById('mobile-dday-badge');
+      if (mobileBadge) mobileBadge.textContent = dday.label;
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+      const activeEl = document.getElementById(`tab-${tabName}`);
+      if (activeEl) activeEl.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+        activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+      }
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'progress') renderProgressTracker();
+      if (tabName === 'errors') renderErrorAnalysis();
+      if (tabName === 'preference') renderPreferences();
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. DASHBOARD RENDERING
+    // =========================================================================
+    function getSectionStats(sec) {
+      const list = appState.modules[sec] || [];
+      const totalModules = list.length;
+      const completedModules = list.filter(m => m.completed).length;
+      const completionPct = totalModules ? Math.round((completedModules / totalModules) * 100) : 0;
+
+      const mcqCorrect = list.reduce((acc, m) => acc + (Number(m.mcqCorrect) || 0), 0);
+      const mcqTotal = list.reduce((acc, m) => acc + (Number(m.mcqTotal) || 0), 0);
+      const accuracyPct = mcqTotal ? Math.round((mcqCorrect / mcqTotal) * 100) : 0;
+
+      return { totalModules, completedModules, completionPct, mcqCorrect, mcqTotal, accuracyPct };
+    }
+
+    function renderDashboard() {
+      const { examOrder, firstExamDate } = appState.preferences;
+      const firstSection = examOrder[0] || 'FAR';
+
+      const dday = calculateDDay(firstExamDate);
+      document.getElementById('dash-first-section-pill').textContent = `#1 ${firstSection}`;
+      document.getElementById('dash-dday-value').textContent = dday.label;
+      document.getElementById('dash-first-date-label').innerHTML = `
+        <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+        <span>${dday.sub}</span>
+      `;
+
+      let totalMods = 0, doneMods = 0, totalCorrect = 0, totalAttempted = 0;
+      examOrder.forEach(sec => {
+        const s = getSectionStats(sec);
+        totalMods += s.totalModules;
+        doneMods += s.completedModules;
+        totalCorrect += s.mcqCorrect;
+        totalAttempted += s.mcqTotal;
+      });
+
+      const overallPct = totalMods ? Math.round((doneMods / totalMods) * 100) : 0;
+      document.getElementById('dash-overall-progress').textContent = `${overallPct}%`;
+      document.getElementById('dash-modules-count').textContent = `${doneMods} / ${totalMods} Subunits`;
+      document.getElementById('dash-overall-progress-bar').style.width = `${overallPct}%`;
+
+      const overallAcc = totalAttempted ? Math.round((totalCorrect / totalAttempted) * 100) : 0;
+      document.getElementById('dash-accuracy').textContent = `${overallAcc}%`;
+      document.getElementById('dash-mcq-totals').textContent = `${totalCorrect} Correct / ${totalAttempted} Attempted`;
+
+      const dueReviews = getAllDueReviews();
+      const unmastered = appState.errors.filter(e => !e.mastered);
+      document.getElementById('dash-due-reviews').textContent = `${dueReviews.length} Due`;
+      document.getElementById('dash-active-errors-badge').textContent = `${unmastered.length} Active Errors`;
+
+      // Today's Study Target Widget
+      const todayStr = getTodayStr();
+      const firstScheduled = computeSectionSchedule(firstSection);
+      const todaysItems = firstScheduled.filter(m => !m.completed && m.startDate <= todayStr && m.endDate >= todayStr);
+      const fallbackNext = todaysItems.length ? todaysItems : firstScheduled.filter(m => !m.completed).slice(0, 2);
+
+      const todayContainer = document.getElementById('dash-today-target');
+      if (fallbackNext.length === 0) {
+        todayContainer.innerHTML = `<p class="text-xs text-emerald-700 bg-emerald-50 p-3 rounded-xl border border-emerald-200 font-medium">All planned subunits in ${firstSection} are completed!</p>`;
+      } else {
+        todayContainer.innerHTML = fallbackNext.map(m => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded ${m.isPrereq ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'}">${m.area}</span>
+                <span class="text-[11px] font-mono text-slate-500">${formatShortDate(m.startDate)}${m.studyDays > 1 ? '–' + formatShortDate(m.endDate) : ''} (${m.studyDays}d)</span>
+              </div>
+              <p class="text-xs font-semibold text-slate-800 mt-1">${m.title}</p>
+            </div>
+            <button onclick="quickCompleteFromDash('${firstSection}', '${m.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 text-[11px] font-semibold text-slate-700">
+              Mark Done
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // Spaced Repetition Queue Widget
+      const revContainer = document.getElementById('dash-review-queue');
+      if (dueReviews.length === 0) {
+        revContainer.innerHTML = `<p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">No spaced repetition reviews due today. Complete subunits in Progress Tracker to auto-schedule +1d, +3d, +7d, and +14d reviews.</p>`;
+      } else {
+        revContainer.innerHTML = dueReviews.slice(0, 3).map(r => `
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 text-white">${r.section}</span>
+                <span class="text-[11px] font-mono font-bold text-amber-800">${r.area} · ${r.reviewLabel}</span>
+                <span class="text-[11px] font-mono text-slate-500">Due ${formatShortDate(r.dueDate)}</span>
+              </div>
+              <p class="text-xs font-medium text-slate-800 mt-1 line-clamp-1">${r.title}</p>
+            </div>
+            <button onclick="toggleReviewCheckpoint('${r.section}', '${r.moduleId}', '${r.reviewKey}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold">
+              Done
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // Render 4 Exam Sequence Roadmap Cards
+      const roadmapGrid = document.getElementById('dash-roadmap-grid');
+      roadmapGrid.innerHTML = examOrder.map((sec, idx) => {
+        const meta = SECTION_META[sec];
+        const stats = getSectionStats(sec);
+        const secDate = idx === 0 ? firstExamDate : appState.preferences.sectionDates[sec];
+        const secDDay = calculateDDay(secDate);
+        const isFirst = idx === 0;
+
+        return `
+          <div onclick="jumpToSectionProgress('${sec}')" class="cursor-pointer group rounded-xl border ${isFirst ? 'border-indigo-300 bg-indigo-50/30' : 'border-slate-200 bg-slate-50/50'} hover:border-indigo-400 hover:bg-white p-4 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md ${isFirst ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}">
+                  Step ${idx + 1}
+                </span>
+                <span class="text-xs font-mono font-semibold text-slate-500">${secDDay.label}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-indigo-600 transition-colors">${sec}</h3>
+                <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600">${meta.badge}</span>
+              </div>
+              <p class="text-xs text-slate-500 line-clamp-1 mt-0.5">${meta.name}</p>
+            </div>
+
+            <div class="mt-4 space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">Progress: <strong class="text-slate-800">${stats.completionPct}%</strong></span>
+                <span class="text-slate-500">Acc: <strong class="${stats.accuracyPct >= 75 ? 'text-emerald-600' : 'text-amber-600'}">${stats.accuracyPct}%</strong></span>
+              </div>
+              <div class="w-full bg-slate-200/70 h-1.5 rounded-full overflow-hidden">
+                <div class="bg-indigo-600 h-full rounded-full" style="width: ${stats.completionPct}%"></div>
+              </div>
+              <div class="text-[11px] font-mono text-slate-400 pt-0.5">
+                Target: ${secDate || 'Not set'}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Weakness Spotlight
+      const weakListEl = document.getElementById('dash-weakness-list');
+      const weakItems = [];
+      unmastered.forEach(err => {
+        weakItems.push({
+          section: err.section,
+          topic: err.topic,
+          reason: `${err.cause}${err.format ? ' · ' + err.format : ''}`,
+          detail: err.takeaway,
+          severity: 'high'
+        });
+      });
+
+      examOrder.forEach(sec => {
+        (appState.modules[sec] || []).forEach(mod => {
+          const acc = mod.mcqTotal ? Math.round((mod.mcqCorrect / mod.mcqTotal) * 100) : null;
+          if (acc !== null && acc < 65) {
+            weakItems.push({
+              section: sec,
+              topic: `${mod.area} · ${mod.title}`,
+              reason: `Low Practice Accuracy (${acc}%)`,
+              detail: 'Schedule targeted MCQ/TBS drill set before advancing.',
+              severity: 'medium'
+            });
+          }
+        });
+      });
+
+      if (weakItems.length === 0) {
+        weakListEl.innerHTML = `
+          <div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center">
+            <p class="text-sm font-medium text-slate-600">No active weak topics flagged yet!</p>
+            <p class="text-xs text-slate-400 mt-1">Share missed practice questions in Error Analysis or flag Low Confidence modules to populate this radar.</p>
+          </div>
+        `;
+      } else {
+        weakListEl.innerHTML = weakItems.slice(0, 4).map(item => `
+          <div class="p-3.5 rounded-xl border ${item.severity === 'high' ? 'border-rose-200 bg-rose-50/40' : 'border-amber-200 bg-amber-50/40'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-900 text-white">${item.section}</span>
+                <span class="text-sm font-bold text-slate-900">${item.topic}</span>
+              </div>
+              <p class="text-xs text-slate-600 line-clamp-1">${item.detail}</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg self-start sm:self-center shrink-0 ${item.severity === 'high' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">
+              ${item.reason}
+            </span>
+          </div>
+        `).join('');
+      }
+
+      // Render Section Accuracy Bar Chart
+      const ctx = document.getElementById('dashAccuracyChart');
+      if (ctx) {
+        const labels = examOrder;
+        const dataVals = examOrder.map(sec => getSectionStats(sec).accuracyPct);
+        if (dashChartInstance) dashChartInstance.destroy();
+        dashChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Accuracy %',
+              data: dataVals,
+              backgroundColor: dataVals.map(v => v >= 75 ? '#10b981' : v >= 60 ? '#6366f1' : '#f43f5e'),
+              borderRadius: 8,
+              maxBarThickness: 38
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } },
+              x: { grid: { display: false }, ticks: { font: { weight: 'bold', size: 12 } } }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+
+      lucide.createIcons();
+    }
+
+    function quickCompleteFromDash(sec, modId) {
+      toggleModuleComplete(sec, modId);
+      renderDashboard();
+    }
+
+    function jumpToSectionProgress(sec) {
+      appState.activeProgressSection = sec;
+      appState.progressFilter = 'ALL';
+      switchTab('progress');
+    }
+
+    function openDueReviewsInTracker() {
+      appState.progressFilter = 'DUE_REVIEW';
+      switchTab('progress');
+    }
+
+    // =========================================================================
+    // 5. PROGRESS TRACKER LOGIC (PACING, PREREQUISITES & SPACED REPETITION)
+    // =========================================================================
+    function formatSubunitTitleHTML(rawTitle, completed) {
+      const match = rawTitle.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+      if (match) {
+        const mainTitle = match[1].trim();
+        const subTitle = match[2].trim();
+        return `
+          <div class="font-semibold ${completed ? 'line-through text-slate-400' : 'text-slate-900'} text-xs sm:text-sm leading-snug">${mainTitle}</div>
+          <div class="text-[11px] text-slate-400 font-normal mt-0.5 leading-tight">${subTitle}</div>
+        `;
+      }
+      return `<div class="font-semibold ${completed ? 'line-through text-slate-400' : 'text-slate-900'} text-xs sm:text-sm leading-snug">${rawTitle}</div>`;
+    }
+
+    function setProgressFilter(filterMode) {
+      appState.progressFilter = filterMode;
+      renderProgressTracker();
+    }
+
+    function renderProgressTracker() {
+      const { examOrder, firstExamDate, sectionDates, studyStartDate } = appState.preferences;
+      if (!examOrder.includes(appState.activeProgressSection)) {
+        appState.activeProgressSection = examOrder[0] || 'FAR';
+      }
+      const activeSec = appState.activeProgressSection;
+
+      const tabsContainer = document.getElementById('progress-section-tabs');
+      tabsContainer.innerHTML = examOrder.map((sec, idx) => {
+        const isActive = sec === activeSec;
+        const stats = getSectionStats(sec);
+        return `
+          <button onclick="selectProgressSection('${sec}')" class="px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 border ${
+            isActive
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
+          }">
+            <span class="text-[11px] font-mono opacity-75">#${idx + 1}</span>
+            <span>${sec}</span>
+            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-md ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">
+              ${stats.completionPct}%
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.prog-filter-btn').forEach(btn => {
+        btn.classList.remove('bg-slate-900', 'text-white');
+        btn.classList.add('bg-slate-100', 'text-slate-700');
+      });
+      const activeFilterBtn = document.getElementById(
+        appState.progressFilter === 'DUE_REVIEW' ? 'prog-filter-due'
+        : appState.progressFilter === 'INCOMPLETE' ? 'prog-filter-inc'
+        : 'prog-filter-all'
+      );
+      if (activeFilterBtn) {
+        activeFilterBtn.classList.remove('bg-slate-100', 'text-slate-700', 'bg-amber-50', 'text-amber-800');
+        activeFilterBtn.classList.add('bg-slate-900', 'text-white');
+      }
+
+      document.getElementById('prog-start-date-display').textContent = studyStartDate || getTodayStr();
+
+      const stats = getSectionStats(activeSec);
+      const scheduledModules = computeSectionSchedule(activeSec);
+      const sectionDueCount = scheduledModules.reduce(
+        (acc, m) => acc + m.reviewSchedule.filter(r => r.isDueOrOverdue).length, 0
+      );
+      const secIndex = examOrder.indexOf(activeSec);
+      const targetDate = secIndex === 0 ? firstExamDate : sectionDates[activeSec];
+
+      document.getElementById('prog-sec-completion').textContent = `${stats.completionPct}% (${stats.completedModules}/${stats.totalModules})`;
+      document.getElementById('prog-sec-accuracy').textContent = `${stats.accuracyPct}% (${stats.mcqCorrect}/${stats.mcqTotal})`;
+      document.getElementById('prog-sec-due-reviews').textContent = `${sectionDueCount} Due`;
+      document.getElementById('prog-sec-date').textContent = targetDate || 'Not Set';
+
+      const visibleModules = scheduledModules.filter(m => {
+        if (appState.progressFilter === 'DUE_REVIEW') {
+          return m.reviewSchedule.some(r => r.isDueOrOverdue);
+        }
+        if (appState.progressFilter === 'INCOMPLETE') {
+          return !m.completed;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('progress-modules-tbody');
+      if (visibleModules.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-slate-400 text-sm">
+              ${appState.progressFilter === 'DUE_REVIEW'
+                ? 'No spaced repetition reviews due today for this section.'
+                : 'No subunits in this view.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const todayStr = getTodayStr();
+
+      tbody.innerHTML = visibleModules.map((mod) => {
+        const origIdx = (appState.modules[activeSec] || []).findIndex(item => item.id === mod.id);
+        const acc = mod.mcqTotal ? Math.round((mod.mcqCorrect / mod.mcqTotal) * 100) : null;
+
+        const isTodayTarget = !mod.completed && mod.startDate <= todayStr && mod.endDate >= todayStr;
+
+        const reviewPillsHtml = mod.completed
+          ? mod.reviewSchedule.map(rev => {
+              let btnStyle = 'bg-slate-100 text-slate-500 border-slate-200 hover:border-indigo-400';
+              if (rev.done) {
+                btnStyle = 'bg-emerald-600 text-white border-emerald-600';
+              } else if (rev.isDueOrOverdue) {
+                btnStyle = 'bg-amber-100 text-amber-900 border-amber-400 font-bold animate-pulse';
+              }
+              return `
+                <button onclick="toggleReviewCheckpoint('${activeSec}', '${mod.id}', '${rev.key}')" title="Due: ${rev.dueDate}" class="px-1.5 py-1 rounded text-[10px] font-mono border transition-all ${btnStyle}">
+                  ${rev.done ? '✓' : ''}${rev.key.toUpperCase()} (${formatShortDate(rev.dueDate)})
+                </button>
+              `;
+            }).join('')
+          : `<span class="text-[11px] text-slate-400 italic">Complete subunit to unlock +1d/+3d/+7d/+14d</span>`;
+
+        return `
+          <tr class="${mod.completed ? 'bg-slate-50/70' : isTodayTarget ? 'bg-indigo-50/30' : 'hover:bg-slate-50/70'} transition-colors">
+            <td class="py-3 px-3 text-center">
+              <input type="checkbox" ${mod.completed ? 'checked' : ''} onchange="toggleModuleComplete('${activeSec}', '${mod.id}')" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded ${mod.isPrereq ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-100'}">${mod.area}</span>
+                ${mod.isPrereq ? '<span class="text-[10px] font-semibold uppercase tracking-wide text-amber-700">Prerequisite</span>' : ''}
+                ${isTodayTarget ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white">Today</span>' : ''}
+              </div>
+              ${formatSubunitTitleHTML(mod.title, mod.completed)}
+            </td>
+            <td class="py-3 px-3 text-center">
+              <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
+                <button onclick="setModuleStudyDays('${activeSec}', '${mod.id}', 1)" class="px-2 py-1 text-[11px] font-mono font-bold ${mod.studyDays === 1 ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">1d</button>
+                <button onclick="setModuleStudyDays('${activeSec}', '${mod.id}', 2)" class="px-2 py-1 text-[11px] font-mono font-bold ${mod.studyDays === 2 ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">2d</button>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center">
+              <input type="date" value="${mod.startDate}" onchange="updateModuleTargetDate('${activeSec}', '${mod.id}', this.value)" class="px-2 py-1 text-[11px] font-mono rounded-lg border ${mod.customDate ? 'border-indigo-300 bg-indigo-50/40 text-indigo-900 font-semibold' : 'border-slate-200 bg-white text-slate-600'} focus:border-indigo-500 outline-none" />
+              ${mod.studyDays > 1 ? `<div class="text-[10px] font-mono text-slate-400 mt-0.5">to ${formatShortDate(mod.endDate)}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 text-center">
+              <div class="flex flex-wrap items-center justify-center gap-1">
+                ${reviewPillsHtml}
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center">
+              <div class="flex items-center justify-center gap-1.5">
+                <div class="text-right">
+                  <div class="font-mono text-xs font-extrabold ${acc === null ? 'text-slate-400' : acc >= 75 ? 'text-emerald-600' : 'text-rose-600'}">
+                    ${acc !== null ? `${acc}%` : '—'}
+                  </div>
+                  <div class="font-mono text-[10px] text-slate-500">
+                    ${mod.mcqCorrect}/${mod.mcqTotal}${mod.sessions && mod.sessions.length ? ` (${mod.sessions.length})` : ''}
+                  </div>
+                </div>
+                <button onclick="openGradeReportModal('${activeSec}', '${mod.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 text-[11px] font-bold transition-all flex items-center gap-1" title="Paste Gleim Grade Report">
+                  <i data-lucide="plus" class="w-3 h-3"></i>
+                  <span>Log</span>
+                </button>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center">
+              <div class="inline-flex items-center gap-0.5">
+                <button onclick="moveModuleRow('${activeSec}', ${origIdx}, -1)" ${origIdx <= 0 ? 'disabled' : ''} class="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-25" title="Move Up">
+                  <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="moveModuleRow('${activeSec}', ${origIdx}, 1)" ${origIdx >= (appState.modules[activeSec].length - 1) ? 'disabled' : ''} class="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-25" title="Move Down">
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteModule('${activeSec}', '${mod.id}')" class="p-1 text-slate-400 hover:text-rose-600 transition-colors" title="Delete">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function selectProgressSection(sec) {
+      appState.activeProgressSection = sec;
+      renderProgressTracker();
+    }
+
+    function updateModuleTargetDate(sec, modId, newDate) {
+      const mod = appState.modules[sec].find(m => m.id === modId);
+      if (!mod) return;
+      mod.customDate = newDate || '';
+      if (mod.completed && newDate) {
+        mod.completedDate = newDate;
+      }
+      saveState();
+      renderProgressTracker();
+    }
+
+    function toggleModuleComplete(sec, modId) {
+      const scheduled = computeSectionSchedule(sec);
+      const schedItem = scheduled.find(m => m.id === modId);
+      const mod = appState.modules[sec].find(m => m.id === modId);
+      if (mod) {
+        mod.completed = !mod.completed;
+        mod.completedDate = mod.completed ? (mod.customDate || (schedItem ? schedItem.startDate : getTodayStr())) : '';
+        if (!mod.completed) {
+          mod.reviews = {};
+        }
+        saveState();
+        if (currentTab === 'progress') renderProgressTracker();
+      }
+    }
+
+    function setModuleStudyDays(sec, modId, days) {
+      const mod = appState.modules[sec].find(m => m.id === modId);
+      if (mod) {
+        mod.studyDays = days;
+        saveState();
+        renderProgressTracker();
+      }
+    }
+
+    function toggleReviewCheckpoint(sec, modId, revKey) {
+      const mod = appState.modules[sec].find(m => m.id === modId);
+      if (mod) {
+        if (!mod.reviews) mod.reviews = {};
+        mod.reviews[revKey] = !mod.reviews[revKey];
+        saveState();
+        if (currentTab === 'progress') renderProgressTracker();
+        if (currentTab === 'dashboard') renderDashboard();
+      }
+    }
+
+    function moveModuleRow(sec, idx, dir) {
+      const arr = appState.modules[sec];
+      const target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      const tmp = arr[idx];
+      arr[idx] = arr[target];
+      arr[target] = tmp;
+      saveState();
+      renderProgressTracker();
+    }
+
+    function updateModuleMCQ(sec, modId, field, rawVal) {
+      const mod = appState.modules[sec].find(m => m.id === modId);
+      if (!mod) return;
+      const val = Math.max(0, parseInt(rawVal, 10) || 0);
+      mod[field] = val;
+      if (mod.mcqCorrect > mod.mcqTotal) {
+        mod.mcqTotal = mod.mcqCorrect;
+      }
+      saveState();
+      renderProgressTracker();
+    }
+
+    // =========================================================================
+    // 5B. GLEIM GRADE REPORT POPUP MODAL & SESSION AGGREGATION
+    // =========================================================================
+    let grLastMeta = { duration: '—', perQuestion: '—', dateLabel: getTodayStr(), sessionType: 'Study Session' };
+
+    function openGradeReportModal(sec, modId) {
+      const mod = (appState.modules[sec] || []).find(m => m.id === modId);
+      if (!mod) return;
+
+      document.getElementById('gr-section').value = sec;
+      document.getElementById('gr-module-id').value = modId;
+      document.getElementById('gr-modal-subtitle').textContent = `${sec} · ${mod.area} — ${mod.title.replace(/\s*\([^()]+\)\s*$/, '')}`;
+      document.getElementById('gr-raw-paste').value = '';
+      document.getElementById('gr-parsed-correct').value = 0;
+      document.getElementById('gr-parsed-incorrect').value = 0;
+      document.getElementById('gr-parsed-total').value = 0;
+      document.getElementById('gr-parsed-pct').textContent = '0%';
+      document.getElementById('gr-parsed-meta').textContent = 'Duration: — | Per Q: —';
+      document.getElementById('gr-parsed-date').textContent = 'Date: —';
+      grLastMeta = { duration: '—', perQuestion: '—', dateLabel: getTodayStr(), sessionType: 'Study Session' };
+
+      renderGradeReportHistory(sec, mod);
+      document.getElementById('grade-report-modal').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('gr-raw-paste').focus(), 50);
+    }
+
+    function closeGradeReportModal() {
+      document.getElementById('grade-report-modal').classList.add('hidden');
+    }
+
+    function parseGradeReportPaste() {
+      const raw = document.getElementById('gr-raw-paste').value;
+      const answeredMatch = raw.match(/Questions\s*Answered\s*:\s*(\d+)/i);
+      const seenMatch = raw.match(/Questions\s*Seen\s*:\s*(\d+)/i);
+      const incorrectMatch = raw.match(/Questions\s*Incorrect\s*:\s*(\d+)/i);
+      const scoreMatch = raw.match(/Score\s*based\s*on\s*total\s*answered\s*questions\s*:\s*(\d+)%/i)
+        || raw.match(/Score\s*based\s*on\s*total\s*questions\s*:\s*(\d+)%/i)
+        || raw.match(/^\s*(\d{1,3})%\s*$/m);
+
+      const dateMatch = raw.match(/Date\/Time\s*:\s*([^\r\n]+)/i);
+      const typeMatch = raw.match(/Session\s*Type\s*:\s*([^\r\n]+)/i);
+      const durMatch = raw.match(/Quiz\s*Duration\s*[\r\n]+\s*([0-9:]+)/i);
+      const perQMatch = raw.match(/Per\s*Question\s*[\r\n]+\s*([0-9:]+)/i);
+
+      const total = answeredMatch ? parseInt(answeredMatch[1], 10) : (seenMatch ? parseInt(seenMatch[1], 10) : 0);
+      let incorrect = incorrectMatch ? parseInt(incorrectMatch[1], 10) : 0;
+      let correct = 0;
+
+      if (total > 0) {
+        if (incorrectMatch) {
+          correct = Math.max(0, total - incorrect);
+        } else if (scoreMatch) {
+          const pct = parseInt(scoreMatch[1], 10);
+          correct = Math.round((pct / 100) * total);
+          incorrect = Math.max(0, total - correct);
+        }
+      }
+
+      const pctVal = total > 0 ? Math.round((correct / total) * 100) : (scoreMatch ? parseInt(scoreMatch[1], 10) : 0);
+
+      document.getElementById('gr-parsed-correct').value = correct;
+      document.getElementById('gr-parsed-incorrect').value = incorrect;
+      document.getElementById('gr-parsed-total').value = total;
+      document.getElementById('gr-parsed-pct').textContent = `${pctVal}%`;
+
+      const durStr = durMatch ? durMatch[1].trim() : '—';
+      const perQStr = perQMatch ? perQMatch[1].trim() : '—';
+      const dateStr = dateMatch ? dateMatch[1].trim() : getTodayStr();
+      const typeStr = typeMatch ? typeMatch[1].trim() : 'Study Session';
+
+      grLastMeta = { duration: durStr, perQuestion: perQStr, dateLabel: dateStr, sessionType: typeStr };
+      document.getElementById('gr-parsed-meta').textContent = `Duration: ${durStr} | Per Q: ${perQStr}`;
+      document.getElementById('gr-parsed-date').textContent = `Date: ${dateStr.split('-')[0].trim()}`;
+    }
+
+    function syncGradeReportFromCounts() {
+      const total = Math.max(0, parseInt(document.getElementById('gr-parsed-total').value, 10) || 0);
+      const incorrect = Math.max(0, parseInt(document.getElementById('gr-parsed-incorrect').value, 10) || 0);
+      const correct = Math.max(0, total - incorrect);
+      document.getElementById('gr-parsed-correct').value = correct;
+      const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+      document.getElementById('gr-parsed-pct').textContent = `${pct}%`;
+    }
+
+    function recalcModuleTotalsFromSessions(mod) {
+      if (!Array.isArray(mod.sessions)) mod.sessions = [];
+      if (mod.sessions.length > 0) {
+        mod.mcqCorrect = mod.sessions.reduce((sum, s) => sum + (Number(s.correct) || 0), 0);
+        mod.mcqTotal = mod.sessions.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+      } else {
+        mod.mcqCorrect = 0;
+        mod.mcqTotal = 0;
+      }
+    }
+
+    function handleAddGradeReport(e) {
+      e.preventDefault();
+      const sec = document.getElementById('gr-section').value;
+      const modId = document.getElementById('gr-module-id').value;
+      const mod = (appState.modules[sec] || []).find(m => m.id === modId);
+      if (!mod) return;
+
+      const correct = Math.max(0, parseInt(document.getElementById('gr-parsed-correct').value, 10) || 0);
+      const total = Math.max(0, parseInt(document.getElementById('gr-parsed-total').value, 10) || 0);
+      if (total <= 0) {
+        showToast('Total questions must be greater than 0', 'error');
+        return;
+      }
+
+      if (!Array.isArray(mod.sessions)) mod.sessions = [];
+      // Preserve any legacy manual counts as a baseline session if sessions was empty
+      if (mod.sessions.length === 0 && mod.mcqTotal > 0) {
+        mod.sessions.push({
+          id: `sess-legacy-${Date.now()}`,
+          correct: mod.mcqCorrect,
+          total: mod.mcqTotal,
+          pct: Math.round((mod.mcqCorrect / mod.mcqTotal) * 100),
+          dateLabel: 'Previous Log',
+          duration: '—'
+        });
+      }
+
+      mod.sessions.push({
+        id: `sess-${Date.now()}`,
+        correct,
+        total,
+        pct: Math.round((correct / total) * 100),
+        dateLabel: grLastMeta.dateLabel,
+        duration: grLastMeta.duration
+      });
+
+      recalcModuleTotalsFromSessions(mod);
+      saveState();
+      closeGradeReportModal();
+      renderProgressTracker();
+      showToast(`Added ${correct}/${total} (${Math.round((correct / total) * 100)}%) to ${mod.area}`);
+    }
+
+    function deleteGradeSession(sec, modId, sessId) {
+      const mod = (appState.modules[sec] || []).find(m => m.id === modId);
+      if (!mod || !Array.isArray(mod.sessions)) return;
+      mod.sessions = mod.sessions.filter(s => s.id !== sessId);
+      recalcModuleTotalsFromSessions(mod);
+      saveState();
+      renderGradeReportHistory(sec, mod);
+      renderProgressTracker();
+    }
+
+    function renderGradeReportHistory(sec, mod) {
+      const box = document.getElementById('gr-history-box');
+      const list = document.getElementById('gr-history-list');
+      const sessions = mod.sessions || [];
+      if (sessions.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      list.innerHTML = sessions.map(s => `
+        <div class="flex items-center justify-between text-[11px] bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg">
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-bold ${s.pct >= 75 ? 'text-emerald-600' : 'text-rose-600'}">${s.pct}%</span>
+            <span class="font-mono text-slate-700">${s.correct}/${s.total}</span>
+            <span class="text-slate-400 truncate max-w-[190px]">${s.dateLabel}</span>
+          </div>
+          <button type="button" onclick="deleteGradeSession('${sec}', '${mod.id}', '${s.id}')" class="text-slate-400 hover:text-rose-600 font-bold px-1" title="Remove session">×</button>
+        </div>
+      `).join('');
+    }
+
+    function updateModuleConfidence(sec, modId, val) {
+      const mod = appState.modules[sec].find(m => m.id === modId);
+      if (mod) {
+        mod.confidence = val;
+        saveState();
+      }
+    }
+
+    function handleAddModule(e) {
+      e.preventDefault();
+      const areaInput = document.getElementById('new-module-area');
+      const titleInput = document.getElementById('new-module-title');
+      const daysInput = document.getElementById('new-module-days');
+      const area = areaInput.value.trim() || 'Custom';
+      const title = titleInput.value.trim();
+      const studyDays = parseInt(daysInput.value, 10) || 1;
+      if (!title) return;
+
+      const activeSec = appState.activeProgressSection;
+      appState.modules[activeSec].push({
+        id: `${activeSec.toLowerCase()}-${Date.now()}`,
+        area,
+        title,
+        isPrereq: /prereq/i.test(area),
+        studyDays,
+        completed: false,
+        completedDate: '',
+        reviews: {},
+        sessions: [],
+        mcqCorrect: 0,
+        mcqTotal: 0,
+        confidence: 'Medium'
+      });
+
+      titleInput.value = '';
+      saveState();
+      renderProgressTracker();
+    }
+
+    function deleteModule(sec, modId) {
+      appState.modules[sec] = appState.modules[sec].filter(m => m.id !== modId);
+      saveState();
+      renderProgressTracker();
+    }
+
+    // =========================================================================
+    // 6. ERROR ANALYSIS & SMART PASTE POPUP LOGIC
+    // =========================================================================
+    let modalParsedChoices = [];
+    let modalCorrectLetter = '';
+    let modalUserPickLetter = '';
+    let modalDiagnosedCause = 'Concept Gap';
+
+    const GLEIM_AUTO_RULES = [
+      {
+        pattern: /fair value option|fvo/i,
+        section: 'FAR',
+        topic: 'SU 4.2 Fair Value Option (FVO)',
+        rule: 'FVO is elected instrument-by-instrument and ONLY for an entire instrument (not specified risks). Excludes consolidated subsidiaries, postretirement/employee benefits, leases, demand deposits, and equity-classified instruments.'
+      },
+      {
+        pattern: /cash equivalent|original maturity|compensating balance|restricted cash|bank reconciliation|deposit in transit|outstanding check/i,
+        section: 'FAR',
+        topic: 'SU 4.1 Cash & Cash Equivalents',
+        rule: 'Cash equivalents must be readily convertible to cash with an ORIGINAL maturity to the holder of 3 months or less. Restricted cash is presented separately as current or noncurrent based on the related liability/use.'
+      },
+      {
+        pattern: /equity method|significant influence|20%|50%/i,
+        section: 'FAR',
+        topic: 'SU 4.4 Equity Method',
+        rule: '20%–50% voting stock presumes significant influence (unless FVO elected). Investee net income increases investment; dividends reduce carrying amount; excess FV over BV of depreciable assets is amortized against equity income.'
+      },
+      {
+        pattern: /available-for-sale|held-to-maturity|trading securit/i,
+        section: 'FAR',
+        topic: 'SU 4.5 Investments in Debt Securities',
+        rule: 'HTM = Amortized cost. Trading = FV through Net Income. AFS = FV through OCI (credit loss portion recognized in Net Income via allowance; non-credit FV decline in OCI).'
+      },
+      {
+        pattern: /effective-interest|bond|discount|premium/i,
+        section: 'FAR',
+        topic: 'SU 4.6 / SU 10.4 Bonds & Effective Interest',
+        rule: 'Interest income/expense = Carrying Amount × Effective (Market) Rate. Cash interest = Face Amount × Stated Rate. Amortization is the difference.'
+      },
+      {
+        pattern: /level 1|level 2|level 3|highest and best use|principal market|exit price/i,
+        section: 'FAR',
+        topic: 'SU 3.6 Fair Value Measurements',
+        rule: 'Fair value is an exit price in the principal (or most advantageous) market WITHOUT deducting transaction costs. Hierarchy: Level 1 (quoted identical active) > Level 2 (observable) > Level 3 (unobservable).'
+      },
+      {
+        pattern: /retrospective|prospective|change in accounting|error correction|restatement|counterbalancing/i,
+        section: 'FAR',
+        topic: 'SU 3.3 Accounting Changes & Error Corrections',
+        rule: 'Change in accounting principle = Retrospective (CE to beg. RE). Change in estimate = Prospective. Prior-period error = Restatement (retrospective).'
+      },
+      {
+        pattern: /subsequent event|recognized subsequent|balance sheet date/i,
+        section: 'FAR',
+        topic: 'SU 3.4 Subsequent Events',
+        rule: 'Conditions existing at BS date = Recognized in FS. Conditions arising after BS date = Nonrecognized (disclose if material).'
+      },
+      {
+        pattern: /depreciation|straight-line|units-of-output|depletion|capital expenditure|revenue expenditure/i,
+        section: 'FAR',
+        topic: 'SU 7.1–7.4 PPE & Depreciation',
+        rule: 'Capitalize costs necessary to bring asset to intended condition/location. Straight-line = (Cost - Salvage) / Useful life.'
+      },
+      {
+        pattern: /deferred tax|valuation allowance|temporary difference|permanent difference/i,
+        section: 'FAR',
+        topic: 'SU 9.6 Income Tax Accounting',
+        rule: 'DTA/DTL arises from temporary differences measured at enacted future tax rates. Reduce DTA by valuation allowance if >50% likely not realized.'
+      },
+      {
+        pattern: /indirect method|operating cash flow|investing|financing/i,
+        section: 'FAR',
+        topic: 'SU 14.2–14.3 Statement of Cash Flows',
+        rule: 'Indirect method adjusts NI for noncash items (depreciation, amortization), investing/financing gains & losses, and working capital changes.'
+      }
+    ];
+
+    function diagnoseRootCause(rawText, format, whyText) {
+      const combined = `${rawText} ${whyText}`.toLowerCase();
+      if (/ifrs|tax basis|tax purpose|irc|direct write-off/i.test(combined)) {
+        return 'GAAP vs Tax/IFRS Confusion';
+      }
+      if (/exhibit|misread|not\b|except\b|only\b|least likely|most likely/i.test(rawText) && /misread|missed|wording|read/i.test(whyText)) {
+        return 'Misread Exhibit/Prompt';
+      }
+      if (/drs|exhibit/i.test(format.toLowerCase())) {
+        return 'Misread Exhibit/Prompt';
+      }
+      if (/\$[0-9,]+|\b[0-9]{2,}\b|calculate|amount|carrying amount|expense|balance|depreciation|amortization|ratio/i.test(rawText) || /numeric entry/i.test(format.toLowerCase())) {
+        return 'Calculation Error';
+      }
+      return 'Concept Gap';
+    }
+
+    function openErrorModal() {
+      const { examOrder } = appState.preferences;
+      const errSecSelect = document.getElementById('err-section');
+      errSecSelect.innerHTML = examOrder.map(sec => `<option value="${sec}">${sec}</option>`).join('');
+      errSecSelect.value = appState.activeProgressSection || examOrder[0] || 'FAR';
+
+      document.getElementById('err-raw-paste').value = '';
+      document.getElementById('err-topic').value = '';
+      document.getElementById('err-why').value = '';
+      document.getElementById('err-takeaway').value = '';
+      document.getElementById('parsed-choices-box').classList.add('hidden');
+      modalParsedChoices = [];
+      modalCorrectLetter = '';
+      modalUserPickLetter = '';
+      modalDiagnosedCause = 'Concept Gap';
+      const causeBadge = document.getElementById('err-auto-cause-badge');
+      if (causeBadge) causeBadge.textContent = modalDiagnosedCause;
+
+      document.getElementById('error-entry-modal').classList.remove('hidden');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('err-raw-paste').focus(), 50);
+    }
+
+    function closeErrorModal() {
+      document.getElementById('error-entry-modal').classList.add('hidden');
+    }
+
+    function parsePastedQuestion(forceFillRule = false) {
+      const raw = document.getElementById('err-raw-paste').value;
+      const format = document.getElementById('err-format').value;
+      const why = document.getElementById('err-why').value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      const choices = [];
+      lines.forEach(line => {
+        const match = line.match(/^([A-D])[\.\)\:\-]\s*(.+)$/i);
+        if (match) {
+          choices.push({ letter: match[1].toUpperCase(), text: match[2].trim() });
+        }
+      });
+
+      modalParsedChoices = choices;
+      const box = document.getElementById('parsed-choices-box');
+      if (choices.length >= 2) {
+        box.classList.remove('hidden');
+        renderParsedChoicesUI();
+      } else {
+        box.classList.add('hidden');
+      }
+
+      // Auto-diagnose root cause
+      modalDiagnosedCause = diagnoseRootCause(raw, format, why);
+      const causeBadge = document.getElementById('err-auto-cause-badge');
+      if (causeBadge) causeBadge.textContent = modalDiagnosedCause;
+
+      // Auto-match Gleim SU & Key Rule from notebook knowledge
+      const matched = GLEIM_AUTO_RULES.find(r => r.pattern.test(raw));
+      if (matched) {
+        const topicEl = document.getElementById('err-topic');
+        const takeawayEl = document.getElementById('err-takeaway');
+        const secEl = document.getElementById('err-section');
+        if (secEl && Array.from(secEl.options).some(o => o.value === matched.section)) {
+          secEl.value = matched.section;
+        }
+        if (forceFillRule || !topicEl.value.trim()) {
+          topicEl.value = matched.topic;
+        }
+        if (forceFillRule || !takeawayEl.value.trim()) {
+          takeawayEl.value = matched.rule;
+        }
+      }
+    }
+
+    function setChoiceRole(letter, role) {
+      if (role === 'correct') {
+        modalCorrectLetter = modalCorrectLetter === letter ? '' : letter;
+      } else if (role === 'pick') {
+        modalUserPickLetter = modalUserPickLetter === letter ? '' : letter;
+      }
+      renderParsedChoicesUI();
+    }
+
+    function renderParsedChoicesUI() {
+      const list = document.getElementById('parsed-choices-list');
+      const status = document.getElementById('parsed-choice-status');
+      status.textContent = `Correct: ${modalCorrectLetter || '?'} | My Pick: ${modalUserPickLetter || '?'}`;
+
+      list.innerHTML = modalParsedChoices.map(ch => {
+        const isCorrect = modalCorrectLetter === ch.letter;
+        const isPick = modalUserPickLetter === ch.letter;
+        return `
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg border text-xs ${
+            isCorrect ? 'bg-emerald-50 border-emerald-300' : isPick ? 'bg-rose-50 border-rose-300' : 'bg-white border-slate-200'
+          }">
+            <div class="flex-1">
+              <span class="font-mono font-bold mr-1.5">${ch.letter}.</span>
+              <span class="text-slate-800">${ch.text}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="setChoiceRole('${ch.letter}', 'correct')" class="px-2 py-0.5 rounded text-[10px] font-bold border ${
+                isCorrect ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-300 hover:border-emerald-500'
+              }">✓ Answer</button>
+              <button type="button" onclick="setChoiceRole('${ch.letter}', 'pick')" class="px-2 py-0.5 rounded text-[10px] font-bold border ${
+                isPick ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-50 text-slate-600 border-slate-300 hover:border-rose-500'
+              }">✗ My Pick</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderErrorAnalysis() {
+      const { examOrder } = appState.preferences;
+
+      const filterSecSelect = document.getElementById('filter-err-section');
+      const currentFilterVal = filterSecSelect.value;
+
+      filterSecSelect.innerHTML = `<option value="ALL">All Sections</option>` +
+        examOrder.map(sec => `<option value="${sec}">${sec}</option>`).join('');
+
+      if (['ALL', ...examOrder].includes(currentFilterVal)) {
+        filterSecSelect.value = currentFilterVal;
+      }
+
+      renderErrorChart();
+      renderErrorChapterChart();
+      renderErrorList();
+    }
+
+    function renderErrorChart() {
+      const ctx = document.getElementById('errorCauseChart');
+      if (!ctx) return;
+
+      const causes = ['Concept Gap', 'Misread Exhibit/Prompt', 'Calculation Error', 'Time Pressure', 'GAAP vs Tax/IFRS Confusion'];
+      const counts = causes.map(c => appState.errors.filter(e => !e.mastered && e.cause === c).length);
+      const hasData = counts.some(v => v > 0);
+
+      if (errorChartInstance) errorChartInstance.destroy();
+      errorChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: hasData ? causes : ['No Errors Logged Yet'],
+          datasets: [{
+            data: hasData ? counts : [1],
+            backgroundColor: hasData
+              ? ['#f43f5e', '#f59e0b', '#6366f1', '#06b6d4', '#8b5cf6']
+              : ['#e2e8f0'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, font: { size: 10, family: 'Inter' } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderErrorChapterChart() {
+      const ctx = document.getElementById('errorChapterChart');
+      if (!ctx) return;
+
+      const activeErrors = appState.errors.filter(e => !e.mastered);
+      const chapterCounts = {};
+      activeErrors.forEach(err => {
+        const suMatch = err.topic.match(/(SU\s*\d+(?:\.\d+)?)/i);
+        const label = suMatch ? `${err.section} ${suMatch[1].toUpperCase()}` : `${err.section} · ${err.topic.slice(0, 16)}`;
+        chapterCounts[label] = (chapterCounts[label] || 0) + 1;
+      });
+
+      const entries = Object.entries(chapterCounts).sort((a, b) => b[1] - a[1]);
+      const hasData = entries.length > 0;
+
+      if (errorChapterChartInstance) errorChapterChartInstance.destroy();
+      errorChapterChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: hasData ? entries.map(e => e[0]) : ['No Chapters Logged Yet'],
+          datasets: [{
+            data: hasData ? entries.map(e => e[1]) : [1],
+            backgroundColor: hasData
+              ? ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6']
+              : ['#e2e8f0'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, font: { size: 10, family: 'Inter' } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderErrorList() {
+      const secFilter = document.getElementById('filter-err-section').value;
+      const causeFilter = document.getElementById('filter-err-cause').value;
+      const statusFilter = document.getElementById('filter-err-status').value;
+      const searchQuery = document.getElementById('filter-err-search').value.trim().toLowerCase();
+
+      const filtered = appState.errors.filter(err => {
+        if (secFilter !== 'ALL' && err.section !== secFilter) return false;
+        if (causeFilter !== 'ALL' && err.cause !== causeFilter) return false;
+        if (statusFilter === 'UNMASTERED' && err.mastered) return false;
+        if (statusFilter === 'MASTERED' && !err.mastered) return false;
+        if (searchQuery) {
+          const hay = `${err.topic} ${err.format || ''} ${err.question} ${err.why || ''} ${err.takeaway}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('error-cards-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+            <p class="text-sm font-semibold text-slate-700">${appState.errors.length === 0 ? 'Your Error Log is Clean & Ready' : 'No matching error entries found'}</p>
+            <p class="text-xs text-slate-400 mt-1">${appState.errors.length === 0 ? 'Share or log missed MCQ / TBS practice questions using the form above to build your personal weakness bank.' : 'Try clearing your search or status filters.'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(err => {
+        const causeBadge = {
+          'Concept Gap': 'bg-rose-50 text-rose-700 border-rose-200',
+          'Misread Exhibit/Prompt': 'bg-amber-50 text-amber-700 border-amber-200',
+          'Calculation Error': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+          'Time Pressure': 'bg-cyan-50 text-cyan-700 border-cyan-200',
+          'GAAP vs Tax/IFRS Confusion': 'bg-purple-50 text-purple-700 border-purple-200'
+        }[err.cause] || 'bg-slate-100 text-slate-700';
+
+        const choicesHtml = (err.choices && err.choices.length > 0)
+          ? `<div class="mt-2 space-y-1">
+              ${err.choices.map(c => {
+                const isAns = err.correctLetter === c.letter;
+                const isWrongPick = err.userPickLetter === c.letter && !isAns;
+                return `<div class="text-[11px] px-2.5 py-1 rounded-md flex items-center justify-between ${
+                  isAns ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200'
+                  : isWrongPick ? 'bg-rose-50 text-rose-800 border border-rose-200 line-through'
+                  : 'text-slate-600'
+                }">
+                  <span><strong class="font-mono">${c.letter}.</strong> ${c.text}</span>
+                  ${isAns ? '<span class="text-[10px] font-mono uppercase bg-emerald-600 text-white px-1.5 rounded">Correct</span>' : ''}
+                  ${isWrongPick ? '<span class="text-[10px] font-mono uppercase bg-rose-600 text-white px-1.5 rounded">My Pick</span>' : ''}
+                </div>`;
+              }).join('')}
+            </div>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-2xl border ${err.mastered ? 'border-emerald-200 bg-emerald-50/10' : 'border-slate-200'} shadow-sm p-5 flex flex-col justify-between gap-4 transition-all">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-900 text-white">${err.section}</span>
+                  <span class="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-md">${err.topic}</span>
+                  ${err.format ? `<span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${err.format}</span>` : ''}
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${causeBadge}">${err.cause}</span>
+                </div>
+                <span class="font-mono text-[11px] text-slate-400 shrink-0">${err.createdAt}</span>
+              </div>
+
+              <div class="space-y-2 mt-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Question & Options</span>
+                  <p class="text-xs font-medium text-slate-800 leading-relaxed whitespace-pre-line">${err.question}</p>
+                  ${choicesHtml}
+                </div>
+                ${err.why ? `
+                <div class="p-3 rounded-xl bg-rose-50/40 border border-rose-100">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-rose-500 block mb-0.5">Why I Missed It</span>
+                  <p class="text-xs text-slate-700 leading-relaxed">${err.why}</p>
+                </div>` : ''}
+                <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-500 block mb-0.5">Key Rule & Takeaway</span>
+                  <p class="text-xs font-medium text-slate-900 leading-relaxed">${err.takeaway}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <button onclick="toggleErrorMastered('${err.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors ${
+                err.mastered
+                  ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                  : 'bg-slate-100 text-slate-700 hover:bg-indigo-100 hover:text-indigo-700'
+              }">
+                <i data-lucide="${err.mastered ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+                <span>${err.mastered ? 'Mastered' : 'Mark as Mastered'}</span>
+              </button>
+
+              <button onclick="deleteError('${err.id}')" class="text-xs text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition-colors" title="Delete error note">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function handleAddError(e) {
+      e.preventDefault();
+      const raw = document.getElementById('err-raw-paste').value.trim();
+      const section = document.getElementById('err-section').value;
+      const topic = document.getElementById('err-topic').value.trim();
+      const format = document.getElementById('err-format').value;
+      const why = document.getElementById('err-why').value.trim();
+      const takeaway = document.getElementById('err-takeaway').value.trim();
+      const cause = diagnoseRootCause(raw, format, why);
+
+      if (!raw || !topic || !takeaway) return;
+
+      // Separate stem from A-D choice lines if parsed
+      let stemText = raw;
+      if (modalParsedChoices.length >= 2) {
+        stemText = raw
+          .split(/\r?\n/)
+          .map(l => l.trim())
+          .filter(l => l && !/^[A-D][\.\)\:\-]\s*.+$/i.test(l))
+          .join('\n');
+      }
+
+      appState.errors.unshift({
+        id: `err-${Date.now()}`,
+        section,
+        topic,
+        format,
+        cause,
+        question: stemText,
+        choices: modalParsedChoices,
+        correctLetter: modalCorrectLetter,
+        userPickLetter: modalUserPickLetter,
+        why,
+        takeaway,
+        mastered: false,
+        createdAt: getTodayStr()
+      });
+
+      closeErrorModal();
+      saveState();
+      renderErrorAnalysis();
+    }
+
+    function toggleErrorMastered(errId) {
+      const item = appState.errors.find(e => e.id === errId);
+      if (item) {
+        item.mastered = !item.mastered;
+        saveState();
+        renderErrorAnalysis();
+      }
+    }
+
+    function deleteError(errId) {
+      appState.errors = appState.errors.filter(e => e.id !== errId);
+      saveState();
+      renderErrorAnalysis();
+    }
+
+    // =========================================================================
+    // 7. PREFERENCE LOGIC (DISCIPLINE, ORDER, START DATE, D-DAY, BACKUP)
+    // =========================================================================
+    function renderPreferences() {
+      const { discipline, examOrder, studyStartDate, firstExamDate, sectionDates } = appState.preferences;
+
+      document.querySelectorAll('#discipline-selector-cards label[data-discipline-option]').forEach(label => {
+        const opt = label.getAttribute('data-discipline-option');
+        const isSelected = opt === discipline;
+        const input = label.querySelector('input[type="radio"]');
+        const card = label.querySelector('.discipline-card');
+        const outer = label.querySelector('.discipline-radio-outer');
+        const inner = label.querySelector('.discipline-radio-inner');
+
+        if (input) input.checked = isSelected;
+
+        if (card) {
+          card.classList.toggle('border-indigo-600', isSelected);
+          card.classList.toggle('bg-indigo-50/50', isSelected);
+          card.classList.toggle('border-slate-200', !isSelected);
+          card.classList.toggle('bg-white', !isSelected);
+        }
+
+        if (outer) {
+          outer.classList.toggle('border-indigo-600', isSelected);
+          outer.classList.toggle('border-slate-300', !isSelected);
+        }
+
+        if (inner) {
+          inner.classList.toggle('hidden', !isSelected);
+        }
+      });
+
+      const firstSec = examOrder[0] || 'FAR';
+      document.getElementById('pref-first-section-name').textContent = firstSec;
+      document.getElementById('pref-study-start-date').value = studyStartDate || getTodayStr();
+      document.getElementById('pref-first-exam-date').value = firstExamDate || '';
+      const dday = calculateDDay(firstExamDate);
+      document.getElementById('pref-dday-preview').textContent = `${dday.label} (${dday.sub})`;
+
+      const seqContainer = document.getElementById('pref-sequence-list');
+      seqContainer.innerHTML = examOrder.map((sec, idx) => {
+        const meta = SECTION_META[sec];
+        const isFirst = idx === 0;
+        const secDateVal = isFirst ? firstExamDate : (sectionDates[sec] || '');
+
+        return `
+          <div class="p-3.5 rounded-xl border ${isFirst ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200 bg-slate-50/60'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="flex flex-col gap-0.5">
+                <button onclick="moveExamOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-0.5 rounded hover:bg-slate-200 disabled:opacity-25 text-slate-600" title="Move Up">
+                  <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                </button>
+                <button onclick="moveExamOrder(${idx}, 1)" ${idx === examOrder.length - 1 ? 'disabled' : ''} class="p-0.5 rounded hover:bg-slate-200 disabled:opacity-25 text-slate-600" title="Move Down">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <span class="w-7 h-7 rounded-lg ${isFirst ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-white'} font-mono text-xs font-bold flex items-center justify-center">
+                ${idx + 1}
+              </span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-bold text-sm text-slate-900">${sec}</span>
+                  <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${meta.badge === 'Discipline' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}">${meta.badge}</span>
+                </div>
+                <p class="text-xs text-slate-500">${meta.name}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <label class="text-[11px] font-medium text-slate-500">Target:</label>
+              <input type="date" value="${secDateVal}" onchange="updateSectionDate('${sec}', ${idx}, this.value)" class="px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:border-indigo-500 outline-none" />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function updateStudyStartDate(dateStr) {
+      appState.preferences.studyStartDate = dateStr || getTodayStr();
+      saveState();
+      renderPreferences();
+    }
+
+    function updateFirstExamDate(dateStr) {
+      appState.preferences.firstExamDate = dateStr;
+      const firstSec = appState.preferences.examOrder[0];
+      if (firstSec) {
+        appState.preferences.sectionDates[firstSec] = dateStr;
+      }
+      saveState();
+      renderPreferences();
+    }
+
+    function updateSectionDate(sec, idx, dateStr) {
+      appState.preferences.sectionDates[sec] = dateStr;
+      if (idx === 0) {
+        appState.preferences.firstExamDate = dateStr;
+      }
+      saveState();
+      renderPreferences();
+    }
+
+    function changeDiscipline(newDiscipline) {
+      const prevDiscipline = appState.preferences.discipline;
+      if (!SECTION_META[newDiscipline] || prevDiscipline === newDiscipline) return;
+
+      appState.preferences.discipline = newDiscipline;
+      appState.preferences.examOrder = appState.preferences.examOrder.map(sec =>
+        sec === prevDiscipline ? newDiscipline : sec
+      );
+
+      if (!appState.preferences.examOrder.includes(newDiscipline)) {
+        appState.preferences.examOrder[3] = newDiscipline;
+      }
+
+      if (appState.activeProgressSection === prevDiscipline) {
+        appState.activeProgressSection = newDiscipline;
+      }
+
+      const firstSec = appState.preferences.examOrder[0];
+      if (firstSec && appState.preferences.sectionDates[firstSec]) {
+        appState.preferences.firstExamDate = appState.preferences.sectionDates[firstSec];
+      }
+
+      saveState();
+      renderPreferences();
+      if (currentTab === 'dashboard') renderDashboard();
+      if (currentTab === 'progress') renderProgressTracker();
+    }
+
+    function moveExamOrder(index, direction) {
+      const order = [...appState.preferences.examOrder];
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= order.length) return;
+
+      const temp = order[index];
+      order[index] = order[targetIndex];
+      order[targetIndex] = temp;
+      appState.preferences.examOrder = order;
+
+      const newFirstSec = order[0];
+      if (newFirstSec && appState.preferences.sectionDates[newFirstSec]) {
+        appState.preferences.firstExamDate = appState.preferences.sectionDates[newFirstSec];
+      }
+
+      saveState();
+      renderPreferences();
+      updateNavBadges();
+    }
+
+    // Export & Import JSON Backup
+    function exportDataJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `USCPA_Study_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.preferences || !imported.modules) {
+            throw new Error('Invalid USCPA backup file structure');
+          }
+          appState = imported;
+          saveState();
+          renderPreferences();
+          showToast('Backup restored successfully!');
+        } catch (err) {
+          showToast('Invalid JSON backup file', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // =========================================================================
+    // 7. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateNavBadges();
+      switchTab('dashboard');
+    });
+  </script>
+</body>
+</html>
