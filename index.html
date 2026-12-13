@@ -601,7 +601,7 @@ Questions Incorrect: 3" class="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl
       </div>
 
       <!-- Filter & Search Controls -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <select id="filter-err-section" onchange="renderErrorList()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-slate-50 text-slate-700 outline-none">
             <option value="ALL">All Sections</option>
@@ -620,9 +620,24 @@ Questions Incorrect: 3" class="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl
             <option value="MASTERED">Mastered</option>
           </select>
         </div>
-        <div class="relative w-full md:w-64">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2"></i>
-          <input type="text" id="filter-err-search" oninput="renderErrorList()" placeholder="Search SU, topic, rule..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:w-52">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2"></i>
+            <input type="text" id="filter-err-search" oninput="renderErrorList()" placeholder="Search SU, topic, rule..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <button onclick="copyErrorsMarkdown()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors flex items-center gap-1.5" title="Copy filtered errors as Markdown for Gemini Notebook">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy (.md)</span>
+          </button>
+          <button onclick="exportErrorsMarkdown()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1" title="Download Markdown file for Gemini Notebook source">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>.md</span>
+          </button>
+          <button onclick="exportErrorsCSV()" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1" title="Download CSV spreadsheet">
+            <i data-lucide="table" class="w-3.5 h-3.5"></i>
+            <span>.csv</span>
+          </button>
         </div>
       </div>
 
@@ -913,6 +928,105 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
       { key: 'r3', label: 'R3 (+7d)', days: 7 },
       { key: 'r4', label: 'R4 (+14d)', days: 14 }
     ];
+
+    const FAR_ASC_MAP = {
+      'far-pre-1-1': 'ASC 210',
+      'far-4-1': 'ASC 305',
+      'far-pre-1-2': 'ASC 220-10 / 205-20',
+      'far-pre-1-3': 'ASC 220',
+      'far-pre-3-6': 'ASC 820',
+      'far-4-2': 'ASC 825-10',
+      'far-4-3': 'ASC 321',
+      'far-4-4': 'ASC 323',
+      'far-4-5': 'ASC 320 / 326',
+      'far-4-6': 'ASC 320 / 835-30',
+      'far-5-1': 'ASC 310',
+      'far-5-2': 'ASC 326-20',
+      'far-5-3': 'ASC 860',
+      'far-5-4': 'ASC 310 / 835-30',
+      'far-6-1': 'ASC 330',
+      'far-6-2': 'ASC 330-10',
+      'far-6-3': 'ASC 330-10',
+      'far-6-4': 'ASC 330-10',
+      'far-6-5': 'ASC 330-10',
+      'far-6-6': 'ASC 330-10-35',
+      'far-6-7': 'ASC 330 / 250',
+      'far-7-1': 'ASC 360-10',
+      'far-7-2': 'ASC 835-20',
+      'far-7-3': 'ASC 360-10',
+      'far-7-4': 'ASC 360-10-35',
+      'far-7-5': 'ASC 932 / 360',
+      'far-7-6': 'ASC 845 / 360',
+      'far-7-7': 'ASC 360-10-35',
+      'far-7-8': 'ASC 360-10-45',
+      'far-8-1': 'ASC 350-30 / 730',
+      'far-8-2': 'ASC 350-30',
+      'far-8-3': 'ASC 350-30',
+      'far-8-4': 'ASC 952 / 350-40',
+      'far-9-1': 'ASC 405',
+      'far-9-2': 'ASC 710 / 450',
+      'far-9-3': 'ASC 405 / 720',
+      'far-9-4': 'ASC 606',
+      'far-9-5': 'ASC 740',
+      'far-9-6': 'ASC 740-10',
+      'far-9-7': 'ASC 740-10',
+      'far-9-8': 'ASC 740-10-30',
+      'far-9-9': 'ASC 740-10 / 740-20',
+      'far-10-1': 'ASC 470',
+      'far-10-2': 'ASC 835-30',
+      'far-10-3': 'ASC 470-10',
+      'far-10-4': 'ASC 835-30',
+      'far-10-5': 'ASC 835-30-45',
+      'far-10-6': 'ASC 470-50 / 405-20',
+      'far-10-7': 'ASC 835-30',
+      'far-10-8': 'ASC 470-60',
+      'far-10-9': 'ASC 410-20',
+      'far-11-1': 'ASC 842-10',
+      'far-11-2': 'ASC 842-20',
+      'far-11-3': 'ASC 842-20',
+      'far-11-4': 'ASC 842-20',
+      'far-11-5': 'ASC 450-20',
+      'far-11-6': 'ASC 460 / 606',
+      'far-12-1': 'ASC 505',
+      'far-12-2': 'ASC 505-10',
+      'far-12-3': 'ASC 470-20 / 505',
+      'far-12-4': 'ASC 505-30',
+      'far-12-5': 'ASC 505-30',
+      'far-12-6': 'ASC 505-30',
+      'far-12-7': 'ASC 505-20',
+      'far-12-8': 'ASC 845 / 505-20',
+      'far-12-9': 'ASC 505-20',
+      'far-1-4': 'ASC 505 / 220',
+      'far-1-5': 'OCBOA / SPF',
+      'far-2-1': 'ASC 830',
+      'far-2-2': 'ASC 260',
+      'far-2-3': 'ASC 606',
+      'far-2-4': 'ASC 606-10-25',
+      'far-3-1': 'Reg S-X / S-K',
+      'far-3-2': 'ASC 270',
+      'far-3-3': 'ASC 250',
+      'far-3-4': 'ASC 855',
+      'far-3-5': 'ASC 235 / 825',
+      'far-13-1': 'ASC 805',
+      'far-13-2': 'ASC 810',
+      'far-13-3': 'ASC 810-10',
+      'far-13-4': 'ASC 810-10-45',
+      'far-13-5': 'Ratio Analysis',
+      'far-13-6': 'Ratio Analysis',
+      'far-13-7': 'Ratio Analysis',
+      'far-14-1': 'ASC 230',
+      'far-14-2': 'ASC 230-10',
+      'far-14-3': 'ASC 230-10-45',
+      'far-14-4': 'ASC 230-10-50',
+      'far-15-1': 'GASB 34 / 54',
+      'far-15-2': 'ASC 958-205',
+      'far-15-3': 'ASC 958-605',
+      'far-15-4': 'ASC 958-205 / 958-30'
+    };
+
+    function getModuleAscRef(mod) {
+      return mod.ascRef || FAR_ASC_MAP[mod.id] || '';
+    }
 
     function getTodayStr() {
       const d = new Date();
@@ -1653,6 +1767,7 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
             <td class="py-3 px-3">
               <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
                 <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded ${mod.isPrereq ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-100'}">${mod.area}</span>
+                ${getModuleAscRef(mod) ? `<span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">${getModuleAscRef(mod)}</span>` : ''}
                 ${mod.isPrereq ? '<span class="text-[10px] font-semibold uppercase tracking-wide text-amber-700">Prerequisite</span>' : ''}
                 ${isTodayTarget ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white">Today</span>' : ''}
               </div>
@@ -2462,6 +2577,123 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
       appState.errors = appState.errors.filter(e => e.id !== errId);
       saveState();
       renderErrorAnalysis();
+    }
+
+    function getFilteredErrorsForExport() {
+      const secFilter = document.getElementById('filter-err-section')?.value || 'ALL';
+      const causeFilter = document.getElementById('filter-err-cause')?.value || 'ALL';
+      const statusFilter = document.getElementById('filter-err-status')?.value || 'ALL';
+      const searchQuery = (document.getElementById('filter-err-search')?.value || '').trim().toLowerCase();
+
+      return appState.errors.filter(err => {
+        if (secFilter !== 'ALL' && err.section !== secFilter) return false;
+        if (causeFilter !== 'ALL' && err.cause !== causeFilter) return false;
+        if (statusFilter === 'UNMASTERED' && err.mastered) return false;
+        if (statusFilter === 'MASTERED' && !err.mastered) return false;
+        if (searchQuery) {
+          const hay = `${err.topic} ${err.format || ''} ${err.question} ${err.why || ''} ${err.takeaway}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+    }
+
+    function buildErrorsMarkdown(list) {
+      const lines = [
+        `# USCPA Error Analysis Log (${getTodayStr()})`,
+        `Total Filtered Errors: ${list.length}`,
+        ``
+      ];
+      list.forEach((err, i) => {
+        lines.push(`## ${i + 1}. [${err.section}] ${err.topic} (${err.cause})`);
+        lines.push(`- **Status:** ${err.mastered ? 'Mastered' : 'Needs Review'} | **Format:** ${err.format || 'MCQ'} | **Date:** ${err.createdAt}`);
+        lines.push(`- **Question:** ${err.question.replace(/\n+/g, ' ')}`);
+        if (err.choices && err.choices.length) {
+          const choicesStr = err.choices.map(c => `${c.letter}. ${c.text}`).join(' | ');
+          lines.push(`- **Choices:** ${choicesStr}`);
+        }
+        if (err.correctLetter || err.userPickLetter) {
+          lines.push(`- **Correct Answer:** ${err.correctLetter || '—'} | **My Pick:** ${err.userPickLetter || '—'}`);
+        }
+        if (err.why) {
+          lines.push(`- **Why I Missed It:** ${err.why}`);
+        }
+        lines.push(`- **Key Rule / Takeaway:** ${err.takeaway}`);
+        lines.push(``);
+      });
+      return lines.join('\n');
+    }
+
+    function copyErrorsMarkdown() {
+      const list = getFilteredErrorsForExport();
+      if (list.length === 0) {
+        showToast('No errors in current filter to copy', 'error');
+        return;
+      }
+      const md = buildErrorsMarkdown(list);
+      const ta = document.createElement('textarea');
+      ta.value = md;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`Copied ${list.length} error(s) in Markdown for Gemini!`);
+    }
+
+    function exportErrorsMarkdown() {
+      const list = getFilteredErrorsForExport();
+      if (list.length === 0) {
+        showToast('No errors in current filter to export', 'error');
+        return;
+      }
+      const md = buildErrorsMarkdown(list);
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `USCPA_Errors_${getTodayStr()}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${list.length} error(s) as .md`);
+    }
+
+    function exportErrorsCSV() {
+      const list = getFilteredErrorsForExport();
+      if (list.length === 0) {
+        showToast('No errors in current filter to export', 'error');
+        return;
+      }
+      const escapeCSV = (val) => `"${String(val || '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+      const headers = ['Date', 'Section', 'Topic', 'Format', 'RootCause', 'Status', 'CorrectAnswer', 'MyPick', 'Question', 'WhyMissed', 'KeyRule'];
+      const rows = list.map(err => [
+        err.createdAt,
+        err.section,
+        err.topic,
+        err.format || 'MCQ',
+        err.cause,
+        err.mastered ? 'Mastered' : 'Needs Review',
+        err.correctLetter || '',
+        err.userPickLetter || '',
+        err.question,
+        err.why || '',
+        err.takeaway
+      ].map(escapeCSV).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `USCPA_Errors_${getTodayStr()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${list.length} error(s) as .csv`);
     }
 
     // =========================================================================
