@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "target": "dslearning",
     "public": "hosting/public",
     "ignore": [
       "firebase.json",
