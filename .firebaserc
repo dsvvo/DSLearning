@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "uscpa-d598e"
+  },
+  "targets": {
+    "uscpa-d598e": {
+      "hosting": {
+        "dslearning": [
+          "dslearning"
+        ]
+      }
+    }
+  }
+}
