@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DS Learning | USCPA Study & Weakness Tracker</title>
+  <title>DS Learning</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEzklEQVR42qWXe4hVVRTGf+fcO9pQhpP0sLKH1TSWSZlSqJRiD+gxFZVRWVBqD41KKuhlZaVRUYlhGSQ9hBKN1EoJihSKIrKSqEYjo7C32djD18x99M9vy+rivTPUgcO9Z5+991p7rW993zpZS0sLPVwZkPtb76oAVe/c515dhebm5nrv8rBZ1d96d9U1RaDsupGO/9XI+WKDE5d93gcYBhwPtAL7Ak3ATuAH4DNgDfA5UAJOBJ7WgUuAxUDBdz06kOl1GRgFXAu0A/3DnJ+BrY4NCONrgZXAdTo9B3jFw5Tq5jdgIBnfA3hC4xnwO/ACsNRTdob5BwGjgYnA2SHUa4ETwnO1Jwcy7yLwGnCm7+cCs4Bf60QqXU3AOuBgoA/wN/AYcJ/hL/cEwoJgugOY4oJpwIOGu2goCSfKNFwFXgbGuE+HkRnrnFWOV+shPdNgMzDZ8SeB+RpIOSzVID4HuoFLgYsd/wI4CXjJOfcC57h/oV4KUqkNBr4Ctov2X0KN58Ag4CegK0Rjb+BLYH/HxgGrgb2Aj4CjgW+soh1hv39FIFZEAdisodyxDGgD1gPHhrkV4FZgoHNf1HhfMXCba48ALgyckcdoRAe2ANuAA4HTDXmXoZ3pxikqJfN8o5tuAW4PaSkCbwDvuv5yHe3n/HKqkBT+gkhfYt4XA1OB04BlwEWW5o+ivALc6YY5MMOopeooianNjo0zJd8bpQsSkGMZYu7mABP8j1XwiBWRHD5MTmgGPpS0YmkOkJRG+LzDOUOB5zzwBGBJHsoq8fYkATnU+wDg/hpNuEfj3cD1AViZ/+dq/G3x0FdCW+j8MnB+LRUncOTAJu9dfOFvGRhu6QE8BHwaRKhqRbTryLawR19/+7jfH5EJG0lokzlNgvKOOV1jWBO60+mHmJ4I8E7TNhZYrp6MBzqKYWErcJZCslOVWx3ktARco/GtwFWmIK9hud9c3+yaouD9U3151pRuBLKUgjHAm8CeNaffJPrnygWPO36TpywGpav6vFkWvTkQT5snv9L3u/QkeT9N4x3q+BDgLtE72zwvVSlnAAsCfoqBxBJdLzIKxdBftAOfhMrIIhGlcG00t+s0fBzwFnCUVFwIzFiqucseYgqwQme3B6XtBg4BXreyqkCeQDgVmKcz78tiAxWSw8XBAqMz2nnf6ewGjR8JnArs5/tVRnace1d0tI8SfzdQTCF6ygmTNDLKTTaY92cUKmy5xjtnhDyfrvXA88rzWsc6JLWHA1aGp//FgOD53i2WXpccT40AfWwv2B84JggM6sjJrutWngEe9XCtu+sHasmmU13YEgzH7niWvH+ZwJword4CvKoTs62SFUpxNQgZwNcJiJEJywGdkddLoa2aqQg9IB3Xuw4FzrDulyk+w0K0FqYUZL38MKnafGySoEaGHrJS0/fXdsD97A8nO28ecEM6VLEXHy/JgX4iuDOkrxSYtBpqPmGrGzgPuNp3K4HpoQdt+GVU24DusFs+RSH5oKblzoKqpoZjhiyaK8NX6HSaR28ikK4u4FzbsLYQ3kGW606NDnbedImnQ+5ftLuWvjcYaHS1WQlNRqW/BFYB3vPUy41eHk/+Xx3IQv4qQedbVdGyavht6IJp9HHyfyPQ8Ms7fHPU/TT7B3JRbGXQTAroAAAAAElFTkSuQmCC" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -334,6 +335,7 @@
 body.ds { background: var(--ds-bg); color: var(--ds-ink); }
 .ds-bar { z-index: 30; } /* Preserve the app's existing dialog and toast stacking. */
 .ds-bar h1 { margin: 0; }
+.dsl-brand-home { border: 0; background: transparent; padding: 0; cursor: pointer; color: inherit; }
 .ds-bar .ds-nav > button {
   display: flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 7px;
   border: 0; background: transparent; color: var(--ds-muted); font: inherit; font-weight: 500;
@@ -376,7 +378,7 @@ body.ds { background: var(--ds-bg); color: var(--ds-ink); }
 
   <!-- Top Navigation Header -->
   <header class="ds-bar">
-    <h1 class="ds-brand"><span class="ds-logo" aria-hidden="true"></span><span class="ds-name">Learning</span></h1>
+    <h1><button type="button" class="ds-brand dsl-brand-home" aria-label="DS Learning Dashboard" onclick="switchTab('dashboard')"><span class="ds-logo" aria-hidden="true"></span><span class="ds-name">Learning</span></button></h1>
         <nav class="ds-nav" aria-label="Main Navigation">
           <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn" aria-current="page">
             <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
