@@ -186,7 +186,7 @@ jobs:
               body = body.replace('@','＠').replace('`','ˋ')
               if not current() or posted():
                   return 'Stale or duplicate review'
-              reference = 'https://github.com/dsvvo/DSAppsettings/blob/main/Error-Risk-Catalog.md'
+              reference = 'https://github.com/dsvvo/DSAdmin/blob/main/%5BDSA-008%5D%20Error-Risk-Catalog.md'
               gh(comments, {'body':f'{marker}\n### Gemini 코드 리뷰 · {sha[:7]}\n변경 파일 {pr["changed_files"]}개 중 {len(parts)}개 패치 검토 · 정적 검토만 수행 · [DSA 분류표 v{catalog["version"]}]({reference})\n\n```text\n{body}\n```'})
               return 'Comment posted'
 
