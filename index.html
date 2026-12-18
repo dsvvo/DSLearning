@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-app="learning" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>USCPA Command Center | Study & Weakness Tracker</title>
+  <title>DS Learning | USCPA Study & Weakness Tracker</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -152,6 +152,7 @@
       }
     };
   </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@600&display=swap" />
   <style>
     body {
       background-color: #f8fafc;
@@ -180,68 +181,232 @@
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
+  <style>
+/* DS Suite UI v2.0, inlined from DSAdmin 67f7592b0efb43d4a5597bec5455e2be20b683b9 in tokens/layout/components order so Hosting still stages one file. */
+/* DS Suite 2.0 | html[data-app] */
+:root {
+  color-scheme: light;
+  --ds-bg: #f6f6f3;
+  --ds-ink: #191919;
+  --ds-muted: #60615e;
+  --ds-surface: #fff;
+  --ds-line: #deded9;
+  --ds-soft: #efefeb;
+  --ds-danger: #b42330;
+  --ds-success: #17683f;
+  --ds-warning: #895000;
+  --ds-accent: var(--ds-day, #2370cd);
+  --ds-tint: color-mix(in srgb, var(--ds-accent) 9%, var(--ds-surface));
+  --ds-active: color-mix(in srgb, var(--ds-accent) 82%, var(--ds-ink));
+  --ds-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+  --ds-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --ds-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --ds-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --ds-gutter: 24px;
+  --ds-gap: 14px;
+  --ds-radius: 10px;
+}
+:root[data-app="finance"] { --ds-day: #2370cd; --ds-night: #88bcff; }
+:root[data-app="workspace"] { --ds-day: #1d5c63; --ds-night: #79d2cd; }
+:root[data-app="learning"] { --ds-day: #7041b8; --ds-night: #c6a7ff; }
+:root[data-app="jobs"] { --ds-day: #985500; --ds-night: #ffc166; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ds-bg: #171819;
+  --ds-ink: #f4f4ef;
+  --ds-muted: #bcbdb7;
+  --ds-surface: #222426;
+  --ds-line: #414447;
+  --ds-soft: #303336;
+  --ds-danger: #ff9299;
+  --ds-success: #85d8a7;
+  --ds-warning: #ffca74;
+  --ds-accent: var(--ds-night, #88bcff);
+}
+
+/* DS Suite 2.0 | body.ds */
+.ds, .ds *, .ds *::before, .ds *::after { box-sizing: border-box; }
+.ds { margin: 0; min-height: 100vh; font: 14px/1.45 var(--ds-sans); background: var(--ds-bg); color: var(--ds-ink); }
+.ds [hidden] { display: none !important; }
+.ds :focus-visible { outline: 2px solid var(--ds-accent); outline-offset: -2px; }
+.ds-bar, .ds-main {
+  padding-left: max(var(--ds-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--ds-gutter), env(safe-area-inset-right));
+}
+.ds-bar {
+  position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 18px;
+  height: 54px; background: var(--ds-surface);
+  background: color-mix(in srgb, var(--ds-surface) 92%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--ds-line);
+}
+.ds-brand { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; white-space: nowrap; }
+.ds-logo { width: 40px; height: 40px; background: currentColor; mask: var(--ds-logo, url("../icons/logo-mask-96.png")) center / contain no-repeat; }
+.ds-name { font: 600 19px var(--ds-serif); letter-spacing: -.01em; }
+.ds-nav { display: flex; flex: 1; min-width: 0; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.ds-nav a { display: flex; align-items: center; gap: 7px; white-space: nowrap; padding: 7px 11px; border-radius: 7px; font-weight: 500; color: var(--ds-muted); text-decoration: none; }
+.ds-nav a:hover { background: var(--ds-soft); }
+.ds-nav a[aria-current="page"] { background: var(--ds-tint); color: var(--ds-active); }
+:is(.ds-nav,.ds-tools) svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ds-tools { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ds-muted); white-space: nowrap; min-width: 0; overflow-x: auto; }
+.ds-tools > * { flex: none; }
+.ds-tools select { max-width: 9em; }
+.ds-tools .ds-btn { padding: 4px 8px; background: transparent; }
+.ds-tools .ds-account { width: 28px; height: 28px; border-radius: 50%; padding: 0; justify-content: center; font-weight: 600; }
+.ds-tools [aria-current="page"] { color: var(--ds-active); border-color: var(--ds-accent); }
+.ds-tools em { font: normal 10px/1.45 var(--ds-sans); background: #b42330; color: white; border-radius: 9px; padding: 0 5px; }
+.ds-main { padding-block: 18px max(60px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0,1fr); gap: var(--ds-gap); }
+.ds-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin: 6px 0 4px; }
+.ds-head h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.ds-head p { margin: 3px 0 0; color: var(--ds-muted); }
+.ds-grid { display: grid; gap: var(--ds-gap); grid-template-columns: repeat(var(--ds-columns,2), minmax(0,1fr)); }
+@media (width < 1600px) {
+  .ds-nav a svg { display: none; }
+  .ds-nav a { padding-inline: 9px; }
+}
+@media (width < 1300px) {
+  .ds-name, .ds-tools .ds-status:not([role="alert"]) { display: none; }
+}
+@media (width < 1150px) {
+  .ds-bar { height: auto; flex-wrap: wrap; padding-block: 6px; row-gap: 4px; }
+  .ds-tools { margin-left: auto; max-width: calc(100% - 58px); }
+  .ds-nav { order: 3; flex: 0 0 100%; font-size: 13px; }
+}
+@media (width < 900px) {
+  :root { --ds-gutter: 14px; }
+  .ds-bar { --ds-gutter: 10px; column-gap: 8px; }
+  .ds-grid { grid-template-columns: minmax(0,1fr); }
+}
+
+/* DS Suite 2.0 | controls and data */
+.ds-tabs, .ds-segments { display: flex; overflow-x: auto; gap: 4px; }
+.ds-tabs { border-bottom: 1px solid var(--ds-line); }
+.ds-segments { background: var(--ds-soft); padding: 3px; border-radius: 8px; width: fit-content; max-width: 100%; }
+:is(.ds-tabs,.ds-segments) > :is(a,button) {
+  background: transparent; color: var(--ds-muted); font: inherit; font-weight: 500;
+  text-decoration: none; border: 0; white-space: nowrap; cursor: pointer;
+}
+.ds-tabs > :is(a,button) { padding: 8px 14px; border-bottom: 2px solid transparent; }
+.ds-tabs > :is([aria-current="page"],[aria-selected="true"]) { color: var(--ds-active); border-bottom-color: var(--ds-accent); }
+.ds-segments > button { padding: 4px 10px; border-radius: 6px; }
+.ds-segments > button[aria-pressed="true"] { color: var(--ds-active); background: var(--ds-surface); box-shadow: var(--ds-shadow); }
+.ds-actions, .ds-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ds-btn, .ds-input, .ds-tools select, .ds-filters :is(select,input[type="search"]) {
+  max-width: 100%; min-width: 0; padding: 4px 8px; border-radius: 6px;
+  background: var(--ds-surface); color: var(--ds-ink); font: 13px/1.45 var(--ds-sans); border: 1px solid var(--ds-line);
+}
+.ds-btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; cursor: pointer; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.ds-btn:hover:not(:disabled) { border-color: var(--ds-accent); color: var(--ds-active); }
+.ds-btn.ds-primary { background: var(--ds-day,#2370cd); border-color: transparent; color: white; }
+.ds-btn.ds-primary:hover:not(:disabled) { color: white; filter: brightness(.95); }
+.ds-btn:disabled, .ds-input:disabled { opacity: .5; cursor: default; }
+.ds-input[aria-invalid="true"] { border-color: var(--ds-danger); }
+.ds-card, .ds-kpi { min-width: 0; background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); box-shadow: var(--ds-shadow); padding: 16px 18px; }
+.ds-kpi { display: grid; gap: 4px; }
+.ds-kpi small { color: var(--ds-muted); font-size: 13px; }
+.ds-kpi strong, .ds-num { font-family: var(--ds-mono); font-variant-numeric: tabular-nums; }
+.ds-kpi strong { font-size: 22px; font-weight: 500; overflow-wrap: anywhere; }
+.ds-scroll { overflow: auto; max-height: 70vh; min-width: 0; }
+.ds-table { width: 100%; border-spacing: 0; font-size: 13px; text-align: left; }
+.ds-table :is(th,td) { padding: 8px 10px; border-bottom: 1px solid var(--ds-line); white-space: nowrap; }
+.ds-table thead th { position: sticky; top: 0; background: var(--ds-soft); z-index: 1; }
+.ds-table tbody tr:hover { background: var(--ds-tint); }
+.ds-num { text-align: right; white-space: nowrap; }
+.ds-modal, .ds-drawer, .ds-toast { background: var(--ds-surface); color: var(--ds-ink); border: 1px solid var(--ds-line); padding: 20px; box-shadow: 0 8px 32px #0002; border-radius: var(--ds-radius); max-width: calc(100% - 24px); }
+.ds-modal { width: 520px; max-height: 90dvh; }
+.ds-drawer { margin: 0 0 0 auto; width: 420px; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+:is(.ds-modal,.ds-drawer)::backdrop { background: #0006; }
+.ds-toast { position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 80; width: 340px; padding: 12px 16px; }
+.ds-alert, .ds-badge { color: var(--ds-state,var(--ds-active)); background: color-mix(in srgb,currentColor 8%,var(--ds-surface)); border-radius: 6px; padding: 10px 12px; }
+.ds-badge { display: inline-flex; border-radius: 99px; padding: 2px 8px; font-size: 12px; font-weight: 500; }
+[data-ds-state="error"] { --ds-state: var(--ds-danger); }
+[data-ds-state="warning"] { --ds-state: var(--ds-warning); }
+[data-ds-state="success"] { --ds-state: var(--ds-success); }
+.ds-empty, .ds-loading { padding: 32px 12px; text-align: center; color: var(--ds-muted); }
+.ds-loading::before { content: ""; display: inline-block; width: 1em; height: 1em; vertical-align: middle; margin-right: 8px; border: 2px solid var(--ds-line); border-top-color: var(--ds-accent); border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .ds-loading::before { animation: ds-spin .8s linear infinite; }
+}
+@keyframes ds-spin { to { transform: rotate(1turn); } }
+.ds-tooltip { position: fixed; inset: auto; z-index: 90; max-width: min(300px,90vw); background: var(--ds-ink); color: var(--ds-bg); padding: 5px 9px; border-radius: 6px; font-size: 12px; }
+
+/* DS Learning adapter: retain native buttons and existing application hooks. */
+:root { --ds-logo: url("data:image/png;base64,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"); }
+body.ds { background: var(--ds-bg); color: var(--ds-ink); }
+.ds-bar { z-index: 30; } /* Preserve the app's existing dialog and toast stacking. */
+.ds-bar h1 { margin: 0; }
+.ds-bar .ds-nav > button {
+  display: flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 7px;
+  border: 0; background: transparent; color: var(--ds-muted); font: inherit; font-weight: 500;
+  cursor: pointer; white-space: nowrap; flex: 0 0 auto;
+}
+.ds-bar .ds-nav > button:hover { background: var(--ds-soft); }
+.ds-bar .ds-nav > button[aria-current="page"] { background: var(--ds-tint); color: var(--ds-active); }
+.ds-bar #nav-error-count { color: var(--ds-danger); background: color-mix(in srgb, var(--ds-danger) 10%, var(--ds-surface)); }
+.ds-bar #cloud-sync-badge, .ds-bar #auth-header-btn {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 4px 8px;
+  border: 1px solid var(--ds-line); border-radius: 7px; background: var(--ds-surface);
+  color: var(--ds-muted); font: 500 12px/1.35 var(--ds-sans); white-space: nowrap;
+}
+.ds-bar #cloud-sync-badge[data-sync-state="synced"] { color: var(--ds-success); }
+.ds-bar #cloud-sync-badge[data-sync-state="syncing"] { color: var(--ds-warning); }
+.ds-bar #cloud-sync-badge[data-sync-state="error"] { color: var(--ds-danger); border-color: var(--ds-danger); }
+.ds-bar #auth-header-btn { color: var(--ds-active); cursor: pointer; }
+.ds-bar #auth-header-btn:hover { background: var(--ds-tint); }
+.ds-bar #auth-header-btn > span { overflow: hidden; text-overflow: ellipsis; max-width: 12em; }
+.ds-bar .ds-tools #mobile-dday-badge { color: var(--ds-active); background: var(--ds-tint); border-radius: 7px; }
+.ds-main .dsl-countdown { background: var(--ds-tint); color: var(--ds-active); }
+.ds-main .dsl-countdown .dsl-countdown-copy { color: var(--ds-active); }
+@media (width < 1300px) { .ds-bar .ds-name { display: inline; } }
+@media (width < 1150px) {
+  .ds-bar .ds-tools { margin-left: auto; max-width: 100%; }
+  .ds-bar .ds-nav > button { padding-inline: 8px; }
+}
+@media (width < 680px) {
+  .ds-bar .ds-tools { flex: 1 1 auto; max-width: 100%; }
+  .ds-bar #cloud-sync-badge, .ds-bar #auth-header-btn { min-height: 32px; }
+  .ds-bar #auth-header-btn > span { max-width: 8.5em; }
+  .ds-bar .ds-nav > button { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .tab-fade { animation: none; } }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+<body class="ds min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
   <!-- Top Navigation Header -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
-    <div class="w-full max-w-[1600px] mx-auto px-3 sm:px-5">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
-        <!-- Brand Logo & Subtitle -->
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="bg-indigo-600 p-2 rounded-xl shadow-inner flex items-center justify-center">
-              <i data-lucide="award" class="w-6 h-6 text-white"></i>
-            </div>
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-lg font-bold tracking-tight text-white">USCPA Command Center</h1>
-                <span class="text-[11px] font-mono uppercase px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">CPA Evolution</span>
-                <span id="cloud-sync-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                  <span>Checking Auth...</span>
-                </span>
-                <button id="auth-header-btn" onclick="openAuthModal()" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-400/40 transition-colors flex items-center gap-1">
-                  <i data-lucide="lock" class="w-3 h-3"></i>
-                  <span>Sign In</span>
-                </button>
-              </div>
-              <p class="text-xs text-slate-400">Progress Tracking, Practice Analytics & Weakness Mastery</p>
-            </div>
-          </div>
-
-          <!-- Compact D-Day Badge on Mobile -->
-          <div id="mobile-dday-badge" class="md:hidden bg-indigo-600/90 px-3 py-1 rounded-lg font-mono text-xs font-bold text-white">
-            D-90
-          </div>
-        </div>
-
-        <!-- 4 Main Navigation Tabs -->
-        <nav class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl overflow-x-auto" aria-label="Main Navigation">
-          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+  <header class="ds-bar">
+    <h1 class="ds-brand"><span class="ds-logo" aria-hidden="true"></span><span class="ds-name">DS Learning</span></h1>
+        <nav class="ds-nav" aria-label="Main Navigation">
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn" aria-current="page">
             <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
             <span>Dashboard</span>
           </button>
-          <button onclick="switchTab('progress')" id="nav-progress" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+          <button onclick="switchTab('progress')" id="nav-progress" class="nav-btn">
             <i data-lucide="check-square" class="w-4 h-4"></i>
             <span>Progress Tracker</span>
           </button>
-          <button onclick="switchTab('errors')" id="nav-errors" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+          <button onclick="switchTab('errors')" id="nav-errors" class="nav-btn">
             <i data-lucide="alert-triangle" class="w-4 h-4"></i>
             <span>Error Analysis</span>
             <span id="nav-error-count" class="ml-0.5 text-[11px] font-mono bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded-full">0</span>
           </button>
-          <button onclick="switchTab('preference')" id="nav-preference" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap">
+          <button onclick="switchTab('preference')" id="nav-preference" class="nav-btn">
             <i data-lucide="sliders" class="w-4 h-4"></i>
             <span>Preference</span>
           </button>
         </nav>
-      </div>
+    <div class="ds-tools" aria-label="Study and account status">
+      <div id="mobile-dday-badge" class="md:hidden px-2 py-1 font-mono text-xs font-semibold">D-90</div>
+      <span id="cloud-sync-badge" role="status" data-sync-state="loading">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span>Checking Auth...</span>
+      </span>
+      <button id="auth-header-btn" onclick="openAuthModal()" class="ds-btn">
+        <i data-lucide="lock" class="w-3 h-3"></i><span>Sign In</span>
+      </button>
     </div>
   </header>
 
   <!-- Main Content Area -->
-  <main class="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-5 py-5">
+  <main class="ds-main flex-1 w-full">
     
     <!-- ==================== TAB 1: DASHBOARD ==================== -->
     <section id="tab-dashboard" class="tab-content tab-fade space-y-6">
@@ -249,25 +414,25 @@
       <!-- Hero KPI Banner -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- D-Day Countdown Card -->
-        <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
+        <div class="ds-kpi dsl-countdown relative overflow-hidden">
           <div class="absolute -right-4 -bottom-4 opacity-10">
             <i data-lucide="calendar-clock" class="w-28 h-28"></i>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">1st Exam Countdown</span>
+            <span class="text-xs font-semibold uppercase tracking-wider dsl-countdown-copy">1st Exam Countdown</span>
             <span id="dash-first-section-pill" class="text-xs font-mono font-bold bg-white/20 px-2.5 py-0.5 rounded-full">FAR</span>
           </div>
           <div class="mt-3 flex items-baseline gap-2">
             <span id="dash-dday-value" class="text-4xl font-extrabold font-mono tracking-tight">D-90</span>
           </div>
-          <p id="dash-first-date-label" class="mt-2 text-xs text-indigo-200 flex items-center gap-1.5">
+          <p id="dash-first-date-label" class="mt-2 text-xs dsl-countdown-copy flex items-center gap-1.5">
             <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
             <span>Target: Not set</span>
           </p>
         </div>
 
         <!-- Overall Blueprint Completion -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="ds-kpi flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Overall Progress</span>
             <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
@@ -286,7 +451,7 @@
         </div>
 
         <!-- Practice Accuracy -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="ds-kpi flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Practice Accuracy</span>
             <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
@@ -303,7 +468,7 @@
         </div>
 
         <!-- Active Weaknesses / Unmastered Errors -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="ds-kpi flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Reviews & Errors</span>
             <div class="p-2 bg-rose-50 text-rose-600 rounded-lg">
@@ -322,7 +487,7 @@
 
       <!-- Today's Study Target & Spaced Repetition Due Widget -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="ds-card">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="calendar-check-2" class="w-5 h-5 text-indigo-600"></i>
@@ -337,7 +502,7 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="ds-card">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="brain-circuit" class="w-5 h-5 text-amber-500"></i>
@@ -354,7 +519,7 @@
       </div>
 
       <!-- Exam Sequence Roadmap -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <div class="ds-card">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <div>
             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -377,7 +542,7 @@
       <!-- Bottom Split: Weakness Spotlight & Quick Focus -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Top Weak Topics (2 cols) -->
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="lg:col-span-2 ds-card">
           <div class="flex items-center justify-between mb-4">
             <div>
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -396,7 +561,7 @@
         </div>
 
         <!-- Section Accuracy Chart (1 col) -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
+        <div class="ds-card flex flex-col">
           <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
             <i data-lucide="bar-chart-2" class="w-5 h-5 text-indigo-600"></i>
             <span>Accuracy by Section</span>
@@ -414,7 +579,7 @@
     <section id="tab-progress" class="tab-content hidden tab-fade space-y-6">
       
       <!-- Section Selector & Summary Bar -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+      <div class="ds-card space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <!-- Section Pills -->
           <div id="progress-section-tabs" class="flex flex-wrap items-center gap-2">
@@ -460,7 +625,7 @@
       </div>
 
       <!-- Add Custom Blueprint Module / Simulated Exam Bar -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div class="ds-card">
         <form onsubmit="handleAddModule(event)" class="grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
           <div class="sm:col-span-3">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Gleim SU / Tag</label>
@@ -598,7 +763,7 @@ Questions Incorrect: 3" class="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl
       <!-- Top Analytics & Quick Log Trigger Row -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Root Cause Breakdown Chart (4 cols) -->
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+        <div class="lg:col-span-4 ds-card flex flex-col">
           <h3 class="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
             <i data-lucide="pie-chart" class="w-4 h-4 text-rose-500"></i>
             <span>Errors by Root Cause</span>
@@ -610,7 +775,7 @@ Questions Incorrect: 3" class="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl
         </div>
 
         <!-- Chapter / Study Unit Breakdown Chart (4 cols) -->
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+        <div class="lg:col-span-4 ds-card flex flex-col">
           <h3 class="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
             <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
             <span>Errors by Chapter / Study Unit</span>
@@ -622,7 +787,7 @@ Questions Incorrect: 3" class="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl
         </div>
 
         <!-- Quick Popup Trigger & Smart Paste Launcher (4 cols) -->
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+        <div class="lg:col-span-4 ds-card flex flex-col justify-between gap-4">
           <div>
             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="sparkles" class="w-5 h-5 text-rose-500"></i>
@@ -814,7 +979,7 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
         <div class="space-y-6">
           
           <!-- Study Start Date & First Exam Target Date -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div class="ds-card space-y-5">
             <div>
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
                 <i data-lucide="calendar-heart" class="w-5 h-5 text-indigo-600"></i>
@@ -845,7 +1010,7 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
           </div>
 
           <!-- Discipline Section Selector -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="ds-card">
             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="git-branch" class="w-5 h-5 text-indigo-600"></i>
               <span>CPA Evolution Discipline Selection</span>
@@ -914,7 +1079,7 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
         <div class="space-y-6">
           
           <!-- Exam Sequence & Individual Target Dates -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="ds-card">
             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i>
               <span>Exam Sequence & Section Target Dates</span>
@@ -929,7 +1094,7 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
           </div>
 
           <!-- Data Persistence & JSON Backup -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="ds-card">
             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="database-backup" class="w-5 h-5 text-indigo-600"></i>
               <span>Data Backup & Portability</span>
@@ -1361,6 +1526,9 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
     window.updateSyncBadge = function(status) {
       const badge = document.getElementById('cloud-sync-badge');
       if (!badge) return;
+      const syncState = ['synced', 'syncing', 'locked'].includes(status) ? status : 'error';
+      badge.setAttribute('data-sync-state', syncState);
+      badge.setAttribute('role', syncState === 'error' ? 'alert' : 'status');
       if (status === 'synced') {
         badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5';
         badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Cloud Synced</span>`;
@@ -1551,15 +1719,9 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
       const activeEl = document.getElementById(`tab-${tabName}`);
       if (activeEl) activeEl.classList.remove('hidden');
 
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
-        btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
-      });
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.removeAttribute('aria-current'));
       const activeBtn = document.getElementById(`nav-${tabName}`);
-      if (activeBtn) {
-        activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
-        activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
-      }
+      if (activeBtn) activeBtn.setAttribute('aria-current', 'page');
 
       if (tabName === 'dashboard') renderDashboard();
       if (tabName === 'progress') renderProgressTracker();
