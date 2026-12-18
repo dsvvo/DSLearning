@@ -359,6 +359,8 @@ body.ds { background: var(--ds-bg); color: var(--ds-ink); }
 @media (width < 1300px) { .ds-bar .ds-name { display: inline; } }
 @media (width < 1150px) {
   .ds-bar .ds-tools { margin-left: auto; max-width: 100%; }
+  /* Keep narrow-screen visual order aligned with keyboard/DOM order. */
+  .ds-bar .ds-nav { order: 0; }
   .ds-bar .ds-nav > button { padding-inline: 8px; }
 }
 @media (width < 680px) {
