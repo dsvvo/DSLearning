@@ -1,0 +1,52 @@
+name: DS Learning UI preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: >-
+      ${{ github.repository == 'dsvvo/DSLearning' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.number == 8 &&
+      github.event.pull_request.head.ref == 'codex/dsl-2-shared-ui-shell-20261218' }}
+    concurrency:
+      group: dslearning-ui-test
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare a disconnected UI preview
+        run: node tools/stage-ui-preview.cjs
+      - name: Require the dedicated short-lived deployment identity
+        env:
+          PREVIEW_WIF: ${{ vars.FIREBASE_PREVIEW_WIF_PROVIDER }}
+          PREVIEW_SA: ${{ vars.FIREBASE_PREVIEW_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$PREVIEW_WIF" ] || [ -z "$PREVIEW_SA" ]; then
+            echo "::error::Preview deploy identity is not configured. Nothing was published."
+            exit 1
+          fi
+      - name: Install the pinned Firebase CLI
+        run: npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/dsl-firebase-cli" firebase-tools@16.0.1
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_PREVIEW_WIF_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_PREVIEW_SERVICE_ACCOUNT }}
+      - name: Refresh only the ui-test channel
+        run: |
+          "$RUNNER_TEMP/dsl-firebase-cli/node_modules/.bin/firebase" hosting:channel:deploy ui-test --config firebase.preview.generated.json --only dslearning --project uscpa-d598e --expires 3d --no-authorized-domains --non-interactive
