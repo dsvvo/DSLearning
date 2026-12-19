@@ -1,1 +1,4 @@
 /hosting/public/
+/hosting/preview/
+/firebase.preview.generated.json
+/gha-creds-*.json
