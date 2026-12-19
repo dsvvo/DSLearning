@@ -1,0 +1,75 @@
+name: DS Learning production Hosting
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - firebase.json
+      - .firebaserc
+      - tools/stage-hosting.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ github.repository == 'dsvvo/DSLearning' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    environment: dslearning-production
+    timeout-minutes: 15
+    concurrency:
+      group: dslearning-production-hosting
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Resolve current main when the serialized job starts, including on a rerun.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Require production deployment identity
+        env:
+          PROD_WIF: ${{ vars.FIREBASE_PROD_WIF_PROVIDER }}
+          PROD_SA: ${{ vars.FIREBASE_PROD_SERVICE_ACCOUNT }}
+        run: |
+          if [[ -z "$PROD_WIF" || -z "$PROD_SA" ]]; then
+            echo "::error::Production deployment identity is not configured. Nothing was published."
+            exit 1
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Verify the staged Hosting file
+        run: |
+          node tools/stage-hosting.cjs
+          cmp index.html hosting/public/index.html
+          echo "Staged main commit $(git rev-parse HEAD)."
+      - name: Install the pinned Firebase CLI
+        run: npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/dsl-firebase-cli" firebase-tools@16.0.1
+      # The external provider must also restrict this repository, main, push,
+      # environment, and exact workflow; the job guard is not the IAM boundary.
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_PROD_WIF_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_PROD_SERVICE_ACCOUNT }}
+      - name: Deploy only DS Learning Hosting
+        run: |
+          "$RUNNER_TEMP/dsl-firebase-cli/node_modules/.bin/firebase" deploy --only hosting:dslearning --project uscpa-d598e --non-interactive
+      - name: Verify the public release
+        run: |
+          live="$(mktemp)"
+          trap 'rm -f "$live"' EXIT
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --max-time 15 -H 'Cache-Control: no-cache' \
+              "https://dslearning.web.app/?release=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$attempt" -o "$live" &&
+              cmp -s hosting/public/index.html "$live"; then
+              echo "::notice::Public Hosting HTML matches the staged main file."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Firebase accepted the release, but the public HTML did not match the staging file."
+          exit 1
