@@ -8,6 +8,11 @@ on:
       - firebase.json
       - .firebaserc
       - tools/stage-hosting.cjs
+      - icons/favicon.ico
+      - icons/apple-touch-icon.png
+      - icons/icon-192.png
+      - icons/icon-512.png
+      - icons/manifest.webmanifest
 
 permissions:
   contents: read
