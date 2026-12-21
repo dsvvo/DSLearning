@@ -4,6 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DS Learning</title>
+  <script>
+    // Display preference only. Never store it in the study record or cloud backup.
+    (() => {
+      const key = 'dsl-display-theme';
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const choices = ['system', 'light', 'dark'];
+      let preference = 'system';
+      try {
+        const saved = localStorage.getItem(key);
+        if (choices.includes(saved)) preference = saved;
+      } catch {}
+      const renderTheme = () => {
+        document.documentElement.dataset.theme = preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
+      };
+      renderTheme();
+      media.addEventListener('change', renderTheme);
+      new MutationObserver(() => {
+        const canvas = document.getElementById('dashAccuracyChart');
+        if (canvas) window.Chart?.getChart(canvas)?.update('none');
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      document.addEventListener('DOMContentLoaded', () => {
+        const control = document.getElementById('dsl-theme');
+        control.value = preference;
+        control.addEventListener('change', () => {
+          if (!choices.includes(control.value)) return;
+          preference = control.value;
+          try { localStorage.setItem(key, preference); } catch {}
+          renderTheme();
+        });
+      });
+    })();
+  </script>
   <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEzklEQVR42qWXe4hVVRTGf+fcO9pQhpP0sLKH1TSWSZlSqJRiD+gxFZVRWVBqD41KKuhlZaVRUYlhGSQ9hBKN1EoJihSKIrKSqEYjo7C32djD18x99M9vy+rivTPUgcO9Z5+991p7rW993zpZS0sLPVwZkPtb76oAVe/c515dhebm5nrv8rBZ1d96d9U1RaDsupGO/9XI+WKDE5d93gcYBhwPtAL7Ak3ATuAH4DNgDfA5UAJOBJ7WgUuAxUDBdz06kOl1GRgFXAu0A/3DnJ+BrY4NCONrgZXAdTo9B3jFw5Tq5jdgIBnfA3hC4xnwO/ACsNRTdob5BwGjgYnA2SHUa4ETwnO1Jwcy7yLwGnCm7+cCs4Bf60QqXU3AOuBgoA/wN/AYcJ/hL/cEwoJgugOY4oJpwIOGu2goCSfKNFwFXgbGuE+HkRnrnFWOV+shPdNgMzDZ8SeB+RpIOSzVID4HuoFLgYsd/wI4CXjJOfcC57h/oV4KUqkNBr4Ctov2X0KN58Ag4CegK0Rjb+BLYH/HxgGrgb2Aj4CjgW+soh1hv39FIFZEAdisodyxDGgD1gPHhrkV4FZgoHNf1HhfMXCba48ALgyckcdoRAe2ANuAA4HTDXmXoZ3pxikqJfN8o5tuAW4PaSkCbwDvuv5yHe3n/HKqkBT+gkhfYt4XA1OB04BlwEWW5o+ivALc6YY5MMOopeooianNjo0zJd8bpQsSkGMZYu7mABP8j1XwiBWRHD5MTmgGPpS0YmkOkJRG+LzDOUOB5zzwBGBJHsoq8fYkATnU+wDg/hpNuEfj3cD1AViZ/+dq/G3x0FdCW+j8MnB+LRUncOTAJu9dfOFvGRhu6QE8BHwaRKhqRbTryLawR19/+7jfH5EJG0lokzlNgvKOOV1jWBO60+mHmJ4I8E7TNhZYrp6MBzqKYWErcJZCslOVWx3ktARco/GtwFWmIK9hud9c3+yaouD9U3151pRuBLKUgjHAm8CeNaffJPrnygWPO36TpywGpav6vFkWvTkQT5snv9L3u/QkeT9N4x3q+BDgLtE72zwvVSlnAAsCfoqBxBJdLzIKxdBftAOfhMrIIhGlcG00t+s0fBzwFnCUVFwIzFiqucseYgqwQme3B6XtBg4BXreyqkCeQDgVmKcz78tiAxWSw8XBAqMz2nnf6ewGjR8JnArs5/tVRnace1d0tI8SfzdQTCF6ygmTNDLKTTaY92cUKmy5xjtnhDyfrvXA88rzWsc6JLWHA1aGp//FgOD53i2WXpccT40AfWwv2B84JggM6sjJrutWngEe9XCtu+sHasmmU13YEgzH7niWvH+ZwJword4CvKoTs62SFUpxNQgZwNcJiJEJywGdkddLoa2aqQg9IB3Xuw4FzrDulyk+w0K0FqYUZL38MKnafGySoEaGHrJS0/fXdsD97A8nO28ecEM6VLEXHy/JgX4iuDOkrxSYtBpqPmGrGzgPuNp3K4HpoQdt+GVU24DusFs+RSH5oKblzoKqpoZjhiyaK8NX6HSaR28ikK4u4FzbsLYQ3kGW606NDnbedImnQ+5ftLuWvjcYaHS1WQlNRqW/BFYB3vPUy41eHk/+Xx3IQv4qQedbVdGyavht6IJp9HHyfyPQ8Ms7fHPU/TT7B3JRbGXQTAroAAAAAElFTkSuQmCC" />
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -186,7 +218,7 @@
     }
   </style>
   <style>
-/* DS Suite UI v2.0, inlined from DSAdmin 67f7592b0efb43d4a5597bec5455e2be20b683b9 in tokens/layout/components order so Hosting still stages one file. */
+/* DS Suite UI v2.0, inlined from DSAdmin 036cbf5a5fadf4d597906b35fa0afe0f23d6b128 in tokens/layout/components order. */
 /* DS Suite 2.0 | html[data-app] */
 :root {
   color-scheme: light;
@@ -280,6 +312,23 @@
   .ds-bar { --ds-gutter: 10px; column-gap: 8px; }
   .ds-grid { grid-template-columns: minmax(0,1fr); }
 }
+/* L1 menu lists (from DSW): <div class="ds-dd"><a href="…">Section</a><button class="ds-dd-toggle" aria-expanded="false" aria-label="…">▾</button><div class="ds-dd-list">links</div></div>.
+   Opens on hover, on keyboard focus inside it, and when the app sets aria-expanded="true" on the toggle (tap or Enter).
+   The app closes it on Esc and moves focus with the arrow keys. Below 1150px the lists stay closed and the item link
+   opens the section page, which must list the same links. */
+.ds-dd { position: relative; display: flex; align-items: center; }
+.ds-dd-toggle { display: none; background: none; border: 0; padding: 4px; color: var(--ds-muted); cursor: pointer; font: inherit; }
+.ds-dd-list { display: none; position: absolute; top: 100%; left: 0; z-index: 60; min-width: 220px; max-height: 70vh; overflow-y: auto; margin-top: 2px; padding: 6px;
+  background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
+.ds-dd-list::before { content: ""; position: absolute; top: -6px; left: 0; right: 0; height: 6px; }
+.ds-nav .ds-dd-list a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--ds-ink); font-weight: 400; font-size: 13px; }
+.ds-nav .ds-dd-list a[aria-current="page"] { background: var(--ds-tint); color: var(--ds-active); }
+.ds-dd-list h4 { margin: 0; padding: 8px 10px 2px; font-size: 11px; font-weight: 500; color: var(--ds-muted); }
+@media (width >= 1150px) {
+  .ds-nav:has(.ds-dd) { overflow: visible; }
+  .ds-dd-toggle { display: inline-flex; }
+  .ds-dd:hover > .ds-dd-list, .ds-dd:focus-within > .ds-dd-list, .ds-dd > [aria-expanded="true"] ~ .ds-dd-list { display: block; }
+}
 
 /* DS Suite 2.0 | controls and data */
 .ds-tabs, .ds-segments { display: flex; overflow-x: auto; gap: 4px; }
@@ -332,6 +381,25 @@
 }
 @keyframes ds-spin { to { transform: rotate(1turn); } }
 .ds-tooltip { position: fixed; inset: auto; z-index: 90; max-width: min(300px,90vw); background: var(--ds-ink); color: var(--ds-bg); padding: 5px 9px; border-radius: 6px; font-size: 12px; }
+/* Card head and foot (from DSW boards): <article class="ds-card"><div class="ds-card-head"><h3>…</h3><span class="ds-badge">…</span></div>…<div class="ds-card-foot">…</div></article>.
+   A card with a foot becomes a column, so the foot sits at the bottom and cards in one grid row line up. */
+.ds-card-head, .ds-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.ds-card-head { margin-bottom: 10px; }
+.ds-card-head :is(h2,h3) { margin: 0; font-size: 14px; font-weight: 600; }
+.ds-card:has(> .ds-card-foot) { display: flex; flex-direction: column; }
+.ds-card > .ds-card-foot { margin-top: auto; padding-top: 12px; }
+/* Drop zone (from DSW data cards): <div class="ds-drop" role="button" tabindex="0">…</div>.
+   The app sets data-ds-over="true" while a file is dragged over it and aria-busy="true" while it reads one. */
+.ds-drop { display: block; padding: 18px 12px; border: 1.5px dashed var(--ds-line); border-radius: 8px; background: var(--ds-soft); color: var(--ds-muted); text-align: center; font-size: 13px; cursor: pointer; }
+.ds-drop:hover, .ds-drop:focus-visible { border-color: var(--ds-accent); color: var(--ds-ink); }
+.ds-drop[data-ds-over="true"] { border-color: var(--ds-accent); background: var(--ds-tint); color: var(--ds-active); }
+.ds-drop[aria-busy="true"] { opacity: .6; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .ds-drop { transition: border-color .15s, background .15s; } }
+/* Check list (from DSW iTracker checks): <ul class="ds-checks"><li data-ds-state="success|warning|error">…</li></ul>.
+   Each line keeps its state in words too (✓, !, ✗ or text), not only in colour. */
+.ds-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+.ds-checks > li { display: flex; gap: 8px; padding: 5px 8px; border-radius: 6px; border-left: 3px solid var(--ds-state, var(--ds-line)); background: var(--ds-soft); }
+.ds-checks > li:is([data-ds-state="warning"],[data-ds-state="error"]) { background: color-mix(in srgb, var(--ds-state) 8%, var(--ds-surface)); }
 
 /* DS Learning adapter: retain native buttons and existing application hooks. */
 :root { --ds-logo: url("data:image/png;base64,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"); }
@@ -361,6 +429,27 @@ body.ds { background: var(--ds-bg); color: var(--ds-ink); }
 .ds-bar .ds-tools #mobile-dday-badge { color: var(--ds-active); background: var(--ds-tint); border-radius: 7px; }
 .ds-main .dsl-countdown { background: var(--ds-tint); color: var(--ds-active); }
 .ds-main .dsl-countdown .dsl-countdown-copy { color: var(--ds-active); }
+.ds-bar #dsl-theme { min-height: 28px; }
+body.ds ::-webkit-scrollbar-track { background: var(--ds-soft); }
+body.ds ::-webkit-scrollbar-thumb { background: var(--ds-line); }
+/* Legacy utility colours occur in static markup and existing dynamic study rows. */
+:root[data-theme="dark"] .ds :is(.bg-white, .hover\\:bg-white:hover) { background-color: var(--ds-surface); }
+:root[data-theme="dark"] .ds :is(.bg-slate-50, .bg-slate-50\\/50, .bg-slate-50\\/60, .bg-slate-50\\/70, .bg-slate-100, .bg-slate-200, .bg-slate-200\\/70, .bg-slate-200\\/80, .hover\\:bg-slate-50:hover, .hover\\:bg-slate-100:hover, .hover\\:bg-slate-200:hover) { background-color: var(--ds-soft); }
+:root[data-theme="dark"] .ds :is(.text-slate-700, .text-slate-800, .text-slate-900, .hover\\:text-slate-700:hover, .hover\\:text-slate-900:hover) { color: var(--ds-ink); }
+:root[data-theme="dark"] .ds :is(.text-slate-400, .text-slate-500, .text-slate-600, .hover\\:text-slate-600:hover) { color: var(--ds-muted); }
+:root[data-theme="dark"] .ds :is(.border-slate-100, .border-slate-200, .border-slate-200\\/70, .border-slate-200\\/80, .border-slate-300, .hover\\:border-slate-300:hover),
+:root[data-theme="dark"] .ds .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--ds-line); }
+:root[data-theme="dark"] .ds :is(input,textarea,select):not([type="checkbox"],[type="radio"]) { background-color: var(--ds-surface); }
+:root[data-theme="dark"] .ds .ds-table thead th { background: var(--ds-soft); }
+:root[data-theme="dark"] .ds :is(.bg-indigo-100, .bg-indigo-50, .bg-indigo-50\\/30, .bg-indigo-50\\/40, .bg-indigo-50\\/50, .bg-indigo-50\\/60, .bg-indigo-50\\/70, .hover\\:bg-indigo-50:hover, .bg-purple-50, .bg-cyan-50) { background-color: var(--ds-tint); }
+:root[data-theme="dark"] .ds :is(.text-indigo-500, .text-indigo-600, .text-indigo-700, .text-indigo-800, .text-indigo-900, .text-purple-700, .text-cyan-700, .hover\\:text-indigo-700:hover) { color: var(--ds-active); }
+:root[data-theme="dark"] .ds :is(.bg-emerald-50, .bg-emerald-50\\/10, .bg-emerald-100, .bg-emerald-200, .hover\\:bg-emerald-50:hover) { background-color: color-mix(in srgb, var(--ds-success) 12%, var(--ds-surface)); }
+:root[data-theme="dark"] .ds :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900) { color: var(--ds-success); }
+:root[data-theme="dark"] .ds :is(.bg-amber-50, .bg-amber-50\\/40, .bg-amber-50\\/70, .bg-amber-100) { background-color: color-mix(in srgb, var(--ds-warning) 12%, var(--ds-surface)); }
+:root[data-theme="dark"] .ds :is(.text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900) { color: var(--ds-warning); }
+:root[data-theme="dark"] .ds :is(.bg-rose-50, .bg-rose-50\\/40, .bg-rose-100, .hover\\:bg-rose-50:hover) { background-color: color-mix(in srgb, var(--ds-danger) 12%, var(--ds-surface)); }
+:root[data-theme="dark"] .ds :is(.text-rose-500, .text-rose-600, .text-rose-700, .text-rose-800, .hover\\:text-rose-700:hover) { color: var(--ds-danger); }
+:root[data-theme="dark"] .ds :is(.border-indigo-100, .border-indigo-200, .border-indigo-300, .border-purple-200, .border-cyan-200, .border-amber-200, .border-emerald-200, .border-emerald-300, .border-rose-100, .border-rose-200, .border-rose-300) { border-color: var(--ds-line); }
 @media (width < 1300px) { .ds-bar .ds-name { display: inline; } }
 @media (width < 1150px) {
   .ds-bar .ds-tools { margin-left: auto; max-width: 100%; }
@@ -369,8 +458,8 @@ body.ds { background: var(--ds-bg); color: var(--ds-ink); }
   .ds-bar .ds-nav > button { padding-inline: 8px; }
 }
 @media (width < 680px) {
-  .ds-bar .ds-tools { flex: 1 1 auto; max-width: 100%; }
-  .ds-bar #cloud-sync-badge, .ds-bar #auth-header-btn { min-height: 32px; }
+  .ds-bar .ds-tools { flex: 1 1 auto; flex-wrap: wrap; max-width: 100%; }
+  .ds-bar #cloud-sync-badge, .ds-bar #auth-header-btn, .ds-bar #dsl-theme { min-height: 32px; }
   .ds-bar #auth-header-btn > span { max-width: 8.5em; }
   .ds-bar .ds-nav > button { min-height: 36px; }
 }
@@ -402,6 +491,11 @@ body.ds { background: var(--ds-bg); color: var(--ds-ink); }
           </button>
         </nav>
     <div class="ds-tools" aria-label="Study and account status">
+      <select id="dsl-theme" aria-label="Theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
       <div id="mobile-dday-badge" class="md:hidden px-2 py-1 font-mono text-xs font-semibold">D-90</div>
       <span id="cloud-sync-badge" role="status" data-sync-state="loading">
         <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span>Checking Auth...</span>
@@ -495,8 +589,8 @@ body.ds { background: var(--ds-bg); color: var(--ds-ink); }
       <!-- Today's Study Target & Spaced Repetition Due Widget -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="ds-card">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <div class="ds-card-head">
+            <h2 class="flex items-center gap-2">
               <i data-lucide="calendar-check-2" class="w-5 h-5 text-indigo-600"></i>
               <span>Today's Study Target (1–2 Days/Subunit Pace)</span>
             </h2>
@@ -510,8 +604,8 @@ body.ds { background: var(--ds-bg); color: var(--ds-ink); }
         </div>
 
         <div class="ds-card">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <div class="ds-card-head">
+            <h2 class="flex items-center gap-2">
               <i data-lucide="brain-circuit" class="w-5 h-5 text-amber-500"></i>
               <span>Spaced Repetition Reviews Due (+1d / +3d / +7d / +14d)</span>
             </h2>
@@ -661,7 +755,7 @@ body.ds { background: var(--ds-bg); color: var(--ds-ink); }
       <!-- Modules Table / Cards -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+          <table class="ds-table">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th class="py-3.5 px-3 w-12 text-center">Done</th>
@@ -1952,8 +2046,8 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } },
-              x: { grid: { display: false }, ticks: { font: { weight: 'bold', size: 12 } } }
+              y: { beginAtZero: true, max: 100, grid: { color: () => getComputedStyle(document.documentElement).getPropertyValue('--ds-line').trim() }, ticks: { color: () => getComputedStyle(document.documentElement).getPropertyValue('--ds-muted').trim(), font: { size: 11 } } },
+              x: { grid: { display: false }, ticks: { color: () => getComputedStyle(document.documentElement).getPropertyValue('--ds-muted').trim(), font: { weight: 'bold', size: 12 } } }
             },
             plugins: {
               legend: { display: false }
