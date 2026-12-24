@@ -3304,24 +3304,108 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
       showToast('JSON backup downloaded');
     }
 
+    // Restore replaces all current data (it is not a merge). The file must pass validateBackup()
+    // and the user must confirm, after seeing current vs. backup record counts, before anything is
+    // saved or synced. Problem texts never echo strings from the file (showToast uses innerHTML). Tests: tests/backup-restore.test.cjs (DSAdmin#10).
+    const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+    const isCount = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+
+    function validateBackup(data) {
+      const problems = [];
+      if (!isPlainObject(data)) return ['the file is not a backup object'];
+      const prefs = data.preferences;
+      if (!isPlainObject(prefs)) problems.push('preferences are missing');
+      else if (!Array.isArray(prefs.examOrder) || prefs.examOrder.length === 0) problems.push('preferences.examOrder is missing');
+      else if (prefs.examOrder.some(sec => !SECTION_META[sec])) problems.push('preferences.examOrder has an unknown section');
+
+      const modules = data.modules;
+      if (!isPlainObject(modules)) {
+        problems.push('modules are missing');
+      } else {
+        const keys = Object.keys(modules);
+        const unknown = keys.filter(sec => !SECTION_META[sec]);
+        if (unknown.length) problems.push(`${unknown.length} unknown section key(s) in modules`);
+        if (!keys.some(sec => SECTION_META[sec] && Array.isArray(modules[sec]))) problems.push('no section module lists');
+        keys.filter(sec => SECTION_META[sec]).forEach(sec => {
+          const list = modules[sec];
+          if (!Array.isArray(list)) { problems.push(`modules.${sec} is not a list`); return; }
+          const seen = new Set();
+          list.forEach((mod, i) => {
+            const where = `modules.${sec}[${i}]`;
+            if (!isPlainObject(mod) || typeof mod.id !== 'string' || !mod.id) { problems.push(`${where} has no id`); return; }
+            if (seen.has(mod.id)) problems.push(`${where} repeats an earlier id`);
+            seen.add(mod.id);
+            ['mcqCorrect', 'mcqTotal'].forEach(k => {
+              if (mod[k] !== undefined && !isCount(mod[k])) problems.push(`${where}.${k} is not a number`);
+            });
+            if (mod.sessions === undefined) return;
+            if (!Array.isArray(mod.sessions)) { problems.push(`${where}.sessions is not a list`); return; }
+            mod.sessions.forEach((s, j) => {
+              if (!isPlainObject(s) || !isCount(s.correct) || !isCount(s.total)) problems.push(`${where}.sessions[${j}] needs numeric correct and total`);
+              else if (s.correct > s.total) problems.push(`${where}.sessions[${j}] has more correct than total`);
+            });
+          });
+        });
+      }
+
+      if (data.errors !== undefined) {
+        if (!Array.isArray(data.errors)) problems.push('errors is not a list');
+        else if (data.errors.some(e => !isPlainObject(e))) problems.push('errors has an entry that is not an object');
+      }
+      return problems;
+    }
+
+    function summarizeBackupState(state) {
+      const mods = Object.values(state.modules || {}).filter(Array.isArray).flat();
+      const sessions = mods.reduce((n, m) => n + (Array.isArray(m.sessions) ? m.sessions.length : 0), 0);
+      return {
+        completed: mods.filter(m => m.completed).length,
+        modules: mods.length,
+        sessions,
+        errors: Array.isArray(state.errors) ? state.errors.length : 0
+      };
+    }
+
+    function describeBackupSummary(s) {
+      return `${s.completed}/${s.modules} subunits done, ${s.sessions} practice sessions, ${s.errors} error log entries`;
+    }
+
     function importDataJSON(event) {
       const file = event.target.files[0];
       if (!file) return;
 
       const reader = new FileReader();
       reader.onload = (e) => {
+        let imported;
         try {
-          const imported = JSON.parse(e.target.result);
-          if (!imported.preferences || !imported.modules) {
-            throw new Error('Invalid USCPA backup file structure');
-          }
-          appState = imported;
-          saveState();
-          renderPreferences();
-          showToast('Backup restored successfully!');
+          imported = JSON.parse(e.target.result);
         } catch (err) {
-          showToast('Invalid JSON backup file', 'error');
+          showToast('Invalid JSON backup file. Nothing was changed.', 'error');
+          return;
         }
+        const problems = validateBackup(imported);
+        if (problems.length) {
+          console.warn('Backup rejected:', problems);
+          showToast(`Not a valid backup (${problems[0]}). Nothing was changed.`, 'error');
+          return;
+        }
+        const restored = mergeWithDefaultCurriculum(imported);
+        const message = [
+          'Restore replaces ALL current data with the backup. It does not merge.',
+          '',
+          `Current data: ${describeBackupSummary(summarizeBackupState(appState))}`,
+          `Backup file: ${describeBackupSummary(summarizeBackupState(restored))}`,
+          '',
+          'Export a backup of the current data first if you may need it. Restore now?'
+        ].join('\n');
+        if (!window.confirm(message)) {
+          showToast('Restore cancelled. Nothing was changed.');
+          return;
+        }
+        appState = restored;
+        saveState();
+        renderPreferences();
+        showToast('Backup restored successfully!');
       };
       reader.readAsText(file);
       event.target.value = '';
