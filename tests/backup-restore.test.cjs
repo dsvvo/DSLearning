@@ -178,6 +178,13 @@ const badInputs = {
   '빈 껍데기 (코덱스 재현: preferences·modules만 빈 객체)': JSON.stringify({ preferences: {}, modules: {} }),
   'examOrder 없음': JSON.stringify({ preferences: { discipline: 'BAR' }, modules: { FAR: [] } }),
   'examOrder에 모르는 과목': JSON.stringify({ preferences: { examOrder: ['FAR', 'XYZ'] }, modules: { FAR: [] } }),
+  ...Object.fromEntries([
+    ['null', null], ['배열', []], ['문자열', '2027-02-01'],
+    ['날짜가 객체', { AUD: {} }], ['존재하지 않는 날짜', { AUD: '2027-02-29' }]
+  ].map(([name, sectionDates]) => [
+    'sectionDates ' + name,
+    JSON.stringify({ preferences: { examOrder: ['FAR', 'AUD'], sectionDates }, modules: { FAR: [] } })
+  ])),
   '알려진 과목 배열 없음': JSON.stringify({ preferences: { examOrder: ['FAR'] }, modules: { other: [] } }),
   '과목 값이 배열이 아님': JSON.stringify({ preferences: { examOrder: ['FAR'] }, modules: { FAR: {} } }),
   '모르는 과목 키': JSON.stringify({ preferences: { examOrder: ['FAR'] }, modules: { FAR: [], XYZ: [] } }),
@@ -233,6 +240,17 @@ test('레거시 백업(errors·ISC/TCP·화면 키·단원 선택 필드 없음)
   assert.deepEqual(r.preferences.examOrder, ['AUD', 'FAR', 'REG', 'ISC']);
   assert.equal(r.modules.AUD[0].id, 'aud-test-1');
   assert.deepEqual(facts(r).sessionIds, ['sess-test-1', 'sess-test-2', 'sess-test-3']);
+});
+
+test('유효한 날짜와 비워 둔 날짜를 보존하고 과목 일부가 없어도 복원함', () => {
+  const source = seededState(boot());
+  source.preferences.sectionDates = { AUD: '', FAR: '2028-02-29' };
+  const app = boot();
+  app.restore(JSON.stringify(source));
+  assert.deepEqual(app.state().preferences.sectionDates, source.preferences.sectionDates);
+  assert.equal(app.counters.confirms.length, 1);
+  assert.equal(app.counters.writes, 1);
+  assert.equal(app.counters.syncs, 1);
 });
 
 let failed = 0;

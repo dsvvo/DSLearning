@@ -3310,6 +3310,13 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
     const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
     const isCount = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
+    function isBackupDate(value) {
+      if (value === '') return true; // The date control can be cleared.
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const time = Date.parse(value);
+      return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+    }
+
     function validateBackup(data) {
       const problems = [];
       if (!isPlainObject(data)) return ['the file is not a backup object'];
@@ -3317,6 +3324,15 @@ D. An entire instrument." class="w-full px-3.5 py-2.5 text-xs font-mono rounded-
       if (!isPlainObject(prefs)) problems.push('preferences are missing');
       else if (!Array.isArray(prefs.examOrder) || prefs.examOrder.length === 0) problems.push('preferences.examOrder is missing');
       else if (prefs.examOrder.some(sec => !SECTION_META[sec])) problems.push('preferences.examOrder has an unknown section');
+
+      // Omission is valid for older exports; defaults fill it after validation.
+      if (isPlainObject(prefs) && prefs.sectionDates !== undefined) {
+        if (!isPlainObject(prefs.sectionDates)) {
+          problems.push('preferences.sectionDates is not an object');
+        } else if (Object.values(prefs.sectionDates).some(value => !isBackupDate(value))) {
+          problems.push('preferences.sectionDates has an invalid date');
+        }
+      }
 
       const modules = data.modules;
       if (!isPlainObject(modules)) {
